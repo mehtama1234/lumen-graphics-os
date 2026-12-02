@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-shader-2cbad842",
+  "product": "shader",
+  "input_sha256": "23f6bb17e7f3eb41f38741ee488e968964e24d221bf963f84c9b27da8cadb7e8",
+  "fundamental_limit": "waiting_or_movement",
+  "model_id": "lumen-mock-shader-v1",
+  "params_hash": "2cbad8424f449994e2d3b0512dfc07a9a6d20580265d2d141c15befede101ff5",
+  "c2pa_verified": true,
+  "gate_status": "PASS",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "openusd_uri": "usd://lumen/golden/shader.usda",
+  "siggraph_trace": {
+    "pillar": "light-transport-and-gpu-shading",
+    "subtheme": "Defensive Mixture Importance Sampling & Neural Radiance Caching",
+    "lab_receipt": "lab03_light_transport_and_gpu_shading.py",
+    "source_sha256": "fcb1d3ddf2e85f4c0f2390014373a190bac35d3d6cc39e8bf1b6e8bb83aa34c2"
+  },
+  "metrics": {
+    "frame_time_ms": 8.4,
+    "flux_error_pct": 0.68,
+    "exact_integral": 0.10027,
+    "guided_rmse": 0.0125,
+    "equivalent_sample_speedup_x": 6.46,
+    "spp": 64
+  },
+  "bundle_sha256": "9aa37e68d1cab018058c691a7a35392a033e8e64ca1d9720478d9585213237da"
+}

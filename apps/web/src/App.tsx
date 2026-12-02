@@ -1,0 +1,42 @@
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StudioShell } from './components/StudioShell';
+import { SurfaceView } from './views/SurfaceView';
+import { ContactView } from './views/ContactView';
+import { ShaderView } from './views/ShaderView';
+import { MotionView } from './views/MotionView';
+import { TwinView } from './views/TwinView';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: false,
+    },
+  },
+});
+
+export const AppRoutes: React.FC = () => (
+  <Routes>
+    <Route element={<StudioShell />}>
+      <Route path="/" element={<Navigate to="/surface" replace />} />
+      <Route path="/surface" element={<SurfaceView />} />
+      <Route path="/contact" element={<ContactView />} />
+      <Route path="/shader" element={<ShaderView />} />
+      <Route path="/motion" element={<MotionView />} />
+      <Route path="/twin" element={<TwinView />} />
+      <Route path="*" element={<Navigate to="/surface" replace />} />
+    </Route>
+  </Routes>
+);
+
+export const App: React.FC = () => (
+  <QueryClientProvider client={queryClient}>
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  </QueryClientProvider>
+);
+
+export default App;

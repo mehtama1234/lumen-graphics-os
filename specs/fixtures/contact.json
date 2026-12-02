@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-contact-74c72e81",
+  "product": "contact",
+  "input_sha256": "524a16b42d4f72fcc7f3d1f22d127f0b7456cde1ad7b6f54dc2834c8a91efb9d",
+  "fundamental_limit": "boundary_constraint",
+  "model_id": "lumen-mock-contact-v1",
+  "params_hash": "74c72e81fa6121ea39b28d14bb707f768adcf2f96993d7b650674807c82f48fa",
+  "c2pa_verified": true,
+  "gate_status": "PASS",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "openusd_uri": "usd://lumen/golden/contact.usda",
+  "siggraph_trace": {
+    "pillar": "physical-simulation-and-contact",
+    "subtheme": "Incremental Potential Contact (IPC) Barriers & Symplectic Damped Stepping",
+    "lab_receipt": "lab02_physical_simulation_and_contact.py",
+    "source_sha256": "3cbff6e102f0df396fd6b9b62c19b29e0aeed2a5e879bfd9e4acd70a5144a9fd"
+  },
+  "metrics": {
+    "max_penetration_mm": 0.0,
+    "energy_drift_pct": 0.42,
+    "min_contact_gap_mm": 0.05,
+    "max_displacement": 0.2624,
+    "step_dt": 0.05
+  },
+  "bundle_sha256": "9a52049d7eab9c8bf83d3ecedb018261d6c2796eed594d3eb9d00f0518bf4526"
+}

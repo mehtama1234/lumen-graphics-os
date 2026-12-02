@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lumen-graphics-os.local/specs/contracts/ws-render-telemetry.schema.json",
+  "title": "Lumen Contact 60 Hz Physics & Render Telemetry Frame",
+  "type": "object",
+  "required": [
+    "seq",
+    "timestamp_ms",
+    "tick_hz",
+    "max_penetration_mm",
+    "energy_drift_pct",
+    "contact_gap_mm",
+    "displacement",
+    "solver_mode",
+    "gate_status"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timestamp_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "tick_hz": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 240.0
+    },
+    "max_penetration_mm": {
+      "type": "number",
+      "minimum": 0.0
+    },
+    "energy_drift_pct": {
+      "type": "number",
+      "minimum": 0.0
+    },
+    "contact_gap_mm": {
+      "type": "number"
+    },
+    "displacement": {
+      "type": "number"
+    },
+    "solver_mode": {
+      "type": "string",
+      "enum": ["ipc_implicit", "explicit_euler"]
+    },
+    "gate_status": {
+      "type": "string",
+      "enum": ["PASS", "GATED_BLOCKED", "CALIBRATION_REQUIRED", "SAFE_HOLD"]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "ControlMessage": {
+      "title": "Lumen Contact Inbound WebSocket Control Message",
+      "type": "object",
+      "properties": {
+        "use_ipc_barrier": { "type": "boolean" },
+        "stiffness": { "type": "number", "minimum": 1.0, "maximum": 500.0 },
+        "dt": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 0.5 },
+        "reset": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

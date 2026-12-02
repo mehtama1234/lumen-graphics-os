@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-surface-a167b676",
+  "product": "surface",
+  "input_sha256": "b48a79852af20863cd49758a74ac560aa620ba8a0f8bb856306c2b23379b235e",
+  "fundamental_limit": "information",
+  "model_id": "lumen-mock-surface-v1",
+  "params_hash": "a167b67631169934223449906d47a77d9e22b616e884c2a7449924dfae0de925",
+  "c2pa_verified": true,
+  "gate_status": "PASS",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "openusd_uri": "usd://lumen/golden/surface.usda",
+  "siggraph_trace": {
+    "pillar": "geometry-and-surface-truth + inverse-capture-and-materials",
+    "subtheme": "Area-Locked Laplacian Meshing & Multi-Angle OpenPBR SVBRDF Separation",
+    "lab_receipt": "lab01_geometry_and_surface_truth.py + lab04_inverse_capture_and_materials.py",
+    "source_sha256": "e61374c1cc6cc9009207e5020f5a90c3e9be0c31f02f23b61df710fee92715a8"
+  },
+  "metrics": {
+    "non_manifold_edges": 0,
+    "brdf_energy_max": 0.8,
+    "area_ratio": 1.0,
+    "roughness": 0.0151,
+    "albedo": 0.45,
+    "specular": 0.35,
+    "parameter_error": 0.0
+  },
+  "bundle_sha256": "c7150a71a50a4b2dc2cd9b67c24a717cf9eb1ed07cbe71578046745377a17e94"
+}

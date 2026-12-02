@@ -1,0 +1,35 @@
+# Agent teamwork scratch / orchestration metadata
+.agents/
+
+# Python environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Node / Frontend / Playwright
+node_modules/
+dist/
+build/
+.vite/
+playwright-report/
+test-results/
+
+# Large model weights & binary 3D geometry artifacts
+*.safetensors
+*.ckpt
+*.pt
+*.onnx
+*.splat
+*.ply
+
+# Local environment & OS artifacts
+.env*
+.DS_Store
+Thumbs.db

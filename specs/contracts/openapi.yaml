@@ -1,0 +1,308 @@
+openapi: 3.1.0
+info:
+  title: Lumen Graphics OS API
+  version: 0.1.0
+  description: >-
+    Composable, deterministic, Zero-GPU-capable Neural Rendering, Differentiable Physics,
+    Relighting & Geometry Platform grounded in SIGGRAPH 2026 first principles.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local development / Zero-GPU CI server
+
+paths:
+  /v1/health:
+    get:
+      summary: Service health and active worker mode
+      operationId: getHealth
+      responses:
+        "200":
+          description: Healthy service status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, worker_mode, version]
+                properties:
+                  status: { type: string, const: ok }
+                  worker_mode: { type: string, enum: [mock, gpu] }
+                  version: { type: string }
+
+  /v1/assets:
+    get:
+      summary: List content-addressed pinned assets (pre-seeded with 5 golden fixtures)
+      operationId: listAssets
+      responses:
+        "200":
+          description: List of pinned assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssetRecord"
+    post:
+      summary: Register and C2PA-sign a content-addressed geometry/material/scene asset
+      operationId: createAsset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, kind]
+              properties:
+                name: { type: string, minLength: 1 }
+                kind: { type: string, enum: [mesh, material, scene, motion, twin, raw] }
+                content_base64: { type: string }
+                payload_text: { type: string }
+                openusd_uri: { type: string }
+      responses:
+        "201":
+          description: Asset pinned and C2PA signed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRecord"
+
+  /v1/research/trace/{product}:
+    get:
+      summary: Retrieve pinned SIGGRAPH 2026 traceability, SHA-256 receipts, and 5-Rung Why-Ladder
+      operationId: getResearchTrace
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [surface, contact, shader, motion, twin]
+      responses:
+        "200":
+          description: Pinned SIGGRAPH 2026 research trace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchTraceResponse"
+        "404":
+          description: Unknown product
+
+  /v1/surface/reconstruct:
+    post:
+      summary: Lumen Surface — Watertight mesh/SDF reconstruction and OpenPBR BRDF separation (Invariant 2)
+      operationId: reconstructSurface
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [input_sha256]
+              properties:
+                input_sha256: { $ref: "#/components/schemas/SHA256" }
+                views: { type: integer, minimum: 1, maximum: 64, default: 2 }
+                smoothing_iterations: { type: integer, minimum: 1, maximum: 64, default: 24 }
+                area_lock: { type: boolean, default: true }
+                albedo_gain: { type: number, minimum: 0.1, maximum: 3.0, default: 1.0 }
+      responses:
+        "200":
+          description: Reconstruction metrics, Invariant 2 gate scorecard, and canonical EvidenceBundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+
+  /v1/contact/simulate:
+    post:
+      summary: Lumen Contact — Differentiable IPC/MPM contact-safe solver evaluation (Invariant 3)
+      operationId: simulateContact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [input_sha256]
+              properties:
+                input_sha256: { $ref: "#/components/schemas/SHA256" }
+                stiffness: { type: number, minimum: 1.0, maximum: 500.0, default: 60.0 }
+                dt: { type: number, exclusiveMinimum: 0.0, maximum: 0.5, default: 0.05 }
+                steps: { type: integer, minimum: 5, maximum: 240, default: 30 }
+                use_ipc_barrier: { type: boolean, default: true }
+                damping: { type: number, minimum: 0.0, maximum: 2.0, default: 0.15 }
+      responses:
+        "200":
+          description: Contact trajectory, Invariant 3 gate scorecard, and canonical EvidenceBundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+
+  /v1/shader/relight:
+    post:
+      summary: Lumen Shader — Progressive SSE relighting stream with importance sampling (Invariant 4)
+      operationId: relightShaderStream
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShaderRequest"
+      responses:
+        "200":
+          description: Server-Sent Events stream emitting `progress` passes and final `complete` bundle
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /v1/shader/evaluate:
+    post:
+      summary: Lumen Shader — Non-streaming JSON relighting evaluation (Invariant 4)
+      operationId: evaluateShader
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShaderRequest"
+      responses:
+        "200":
+          description: Shader metrics, Invariant 4 gate scorecard, and canonical EvidenceBundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+
+  /v1/motion/retarget:
+    post:
+      summary: Lumen Motion — Physics-constrained FK retargeting & 3D world-model loop anchoring (Invariant 5)
+      operationId: retargetMotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [input_sha256]
+              properties:
+                input_sha256: { $ref: "#/components/schemas/SHA256" }
+                target_scale: { type: number, minimum: 0.5, maximum: 2.0, default: 1.32 }
+                floor_lock: { type: boolean, default: true }
+                memory_weight: { type: number, minimum: 0.0, maximum: 1.0, default: 0.92 }
+                joint_limit_clamp: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Skeleton & world-model metrics, Invariant 5 gate scorecard, and canonical EvidenceBundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+
+  /v1/twin/verify:
+    post:
+      summary: Lumen Twin — OpenUSD/OpenPBR perceptual ΔE2000 & sim-to-real verification with Sightline interop (Invariant 6)
+      operationId: verifyTwin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [input_sha256]
+              properties:
+                input_sha256: { $ref: "#/components/schemas/SHA256" }
+                foveated_rendering: { type: boolean, default: true }
+                domain_randomization: { type: boolean, default: true }
+                color_profile: { type: string, enum: [sRGB, DisplayP3, ACEScg, Rec2020], default: ACEScg }
+                usd_layer_override: { type: string, default: OpenPBR_Ceramic }
+                sightline_bundle_sha256:
+                  oneOf:
+                    - $ref: "#/components/schemas/SHA256"
+                    - type: "null"
+      responses:
+        "200":
+          description: Digital twin verification metrics, Invariant 6 gate scorecard, and canonical EvidenceBundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+
+components:
+  schemas:
+    SHA256:
+      type: string
+      pattern: "^[a-f0-9]{64}$"
+
+    ShaderRequest:
+      type: object
+      required: [input_sha256]
+      properties:
+        input_sha256: { $ref: "#/components/schemas/SHA256" }
+        spp: { type: integer, minimum: 4, maximum: 512, default: 64 }
+        importance_sampling: { type: boolean, default: true }
+        light_azimuth_deg: { type: number, minimum: 0.0, maximum: 360.0, default: 45.0 }
+        light_elevation_deg: { type: number, minimum: 0.0, maximum: 90.0, default: 35.0 }
+        exposure: { type: number, minimum: -4.0, maximum: 4.0, default: 0.0 }
+        max_bounces: { type: integer, minimum: 1, maximum: 16, default: 4 }
+
+    AssetRecord:
+      type: object
+      required: [asset_id, name, kind, payload_sha256, c2pa_manifest, openusd_uri]
+      properties:
+        asset_id: { type: string }
+        name: { type: string }
+        kind: { type: string }
+        payload_sha256: { $ref: "#/components/schemas/SHA256" }
+        openusd_uri: { type: string }
+        c2pa_manifest: { type: object }
+
+    GateEvaluation:
+      type: object
+      required: [invariant_id, name, passed, gate_status, reasons, details]
+      properties:
+        invariant_id: { type: integer, minimum: 1, maximum: 6 }
+        name: { type: string }
+        passed: { type: boolean }
+        gate_status: { type: string, enum: [PASS, GATED_BLOCKED, CALIBRATION_REQUIRED, SAFE_HOLD] }
+        reasons: { type: array, items: { type: string } }
+        details: { type: object }
+
+    ProductResponse:
+      type: object
+      required: [product, metrics, gate_status, gate_evaluations, cache_hit, evidence_bundle]
+      properties:
+        product: { type: string, enum: [surface, contact, shader, motion, twin] }
+        metrics: { type: object }
+        gate_status: { type: string, enum: [PASS, GATED_BLOCKED, CALIBRATION_REQUIRED, SAFE_HOLD] }
+        gate_evaluations:
+          type: array
+          items: { $ref: "#/components/schemas/GateEvaluation" }
+        cache_hit: { type: boolean }
+        evidence_bundle: { type: object }
+
+    ResearchTraceResponse:
+      type: object
+      required:
+        - product
+        - binding_fundamental_limit
+        - pillars
+        - why_ladder
+        - everyday_words
+        - review_status
+        - claims_allowed
+      properties:
+        product: { type: string, enum: [surface, contact, shader, motion, twin] }
+        binding_fundamental_limit: { type: string }
+        pillars: { type: array, items: { type: object } }
+        why_ladder:
+          type: object
+          required: [what_changed, why_it_helps, why_that_matters, fundamental_limit, simple_picture, disproof_test]
+          properties:
+            what_changed: { type: string }
+            why_it_helps: { type: string }
+            why_that_matters: { type: string }
+            fundamental_limit: { type: string }
+            simple_picture: { type: string }
+            disproof_test: { type: string }
+        everyday_words: { type: array, items: { type: string } }
+        review_status: { type: string, enum: [draft_awaiting_meaning_review, approved, rejected] }
+        claims_allowed: { type: boolean }

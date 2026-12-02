@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-twin-05f36e4b",
+  "product": "twin",
+  "input_sha256": "65020098db1a54453e5a58c542cba71e3e62d227447dcfdd4c033e60e4901934",
+  "fundamental_limit": "incentive_or_proxy_gap",
+  "model_id": "lumen-mock-twin-v1",
+  "params_hash": "05f36e4b0236910e1b1571175922385f5a65786ed762a5a6a8614d56bec1124c",
+  "c2pa_verified": true,
+  "gate_status": "PASS",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "openusd_uri": "usd://lumen/golden/twin.usda",
+  "siggraph_trace": {
+    "pillar": "digital-twins-and-sim-to-real + displays-perception-and-standards",
+    "subtheme": "OpenUSD Non-Destructive Composition, Foveated Shading & Sim-to-Real Domain Randomization",
+    "lab_receipt": "lab08_digital_twins_and_sim_to_real.py + lab07_displays_perception_and_standards.py",
+    "source_sha256": "e54a2d0afe26cca395ec234ef6bc5ef79e025de99a368900963effccc337e88c"
+  },
+  "metrics": {
+    "delta_e2000": 0.85,
+    "shading_work_saved_pct": 76.8,
+    "transfer_rate": 1.0,
+    "usd_non_destructive_overrides": 2,
+    "sightline_interop_verified": true
+  },
+  "sightline_interop": {
+    "peer_platform": "sightline-vision-os",
+    "peer_schema_version": "1.0.0",
+    "peer_bundle_sha256": "6a2e462fbff1eb4f853589fd914a98582f0e9a75e2e34138be4b33ee398724aa",
+    "compatible_envelope": true
+  },
+  "bundle_sha256": "8fff2b188622e32e07dde24ae6c73593f63fcf0ab320aaa718ef40fdf6ccae9c"
+}

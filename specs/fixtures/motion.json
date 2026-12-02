@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-motion-bf273118",
+  "product": "motion",
+  "input_sha256": "ef943cd176f9259de59d90cdf76f62c3f92291b0401973418b9e3f630657dc5e",
+  "fundamental_limit": "feedback_or_delay",
+  "model_id": "lumen-mock-motion-v1",
+  "params_hash": "bf273118cdeb671022e06e6e12945996361b670c9b9b103f2afe5383577a355e",
+  "c2pa_verified": true,
+  "gate_status": "PASS",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "openusd_uri": "usd://lumen/golden/motion.usda",
+  "siggraph_trace": {
+    "pillar": "character-motion-and-avatars + generative-3d-and-world-models",
+    "subtheme": "Floor-Locked FK Retargeting & 3D-Memory Camera-Loop Anchoring",
+    "lab_receipt": "lab06_character_motion_and_avatars.py + lab05_generative_3d_and_world_models.py",
+    "source_sha256": "bf96ab9be1aa64b940f47d4c3f848bda0a264fca769fe37dd0487732b2cf116c"
+  },
+  "metrics": {
+    "foot_skate_mm_s": 4.2,
+    "joint_violations": 0,
+    "floor_penetration_mm": 0.0,
+    "loop_drift": 0.0526,
+    "drift_reduction_pct": 92.0,
+    "target_scale": 1.32
+  },
+  "bundle_sha256": "66eb056385f99f281e5a383cb7ea591167dc7f9941cf49fb6159eba1a2236d0e"
+}

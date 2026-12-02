@@ -1,0 +1,263 @@
+/* Signal Desk UI Reusable Component Primitives
+   Strictly wrapped in @layer sd.components using var(--sd-*) tokens only.
+   ZERO hardcoded hex colors. */
+
+@layer sd.components {
+  .sd-eyebrow {
+    font-family: var(--sd-font-label);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sd-muted);
+    margin: 0;
+  }
+
+  .sd-section-title {
+    font-family: var(--sd-font-display);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--sd-ink);
+    margin: 0;
+  }
+
+  .sd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--sd-radius-inner);
+    border: 1px solid var(--sd-border-strong);
+    background: var(--sd-surface-alt);
+    color: var(--sd-ink);
+    font-family: var(--sd-font-label);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .sd-btn:hover:not(:disabled) {
+    background: var(--sd-accent-soft);
+    border-color: var(--sd-accent-1);
+    color: var(--sd-accent-1);
+  }
+
+  .sd-btn:focus-visible {
+    outline: 2px solid var(--sd-focus);
+    outline-offset: 2px;
+  }
+
+  .sd-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .sd-btn--primary {
+    background: var(--sd-accent-1);
+    border-color: var(--sd-accent-1);
+    color: var(--sd-on-accent);
+  }
+
+  .sd-btn--primary:hover:not(:disabled) {
+    background: var(--sd-accent-2);
+    border-color: var(--sd-accent-2);
+    color: var(--sd-on-accent);
+  }
+
+  .sd-btn--sm {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .sd-card {
+    background: var(--sd-surface);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius);
+    padding: var(--sd-space-2);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .sd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: var(--sd-radius-inner);
+    border: 1px solid var(--sd-border-strong);
+    background: var(--sd-surface-alt);
+    color: var(--sd-ink);
+    font-family: var(--sd-font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sd-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: var(--sd-radius-pill);
+    border: 1px solid var(--sd-border-strong);
+    background: var(--sd-surface-alt);
+    color: var(--sd-ink);
+    font-family: var(--sd-font-label);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sd-pill--ok {
+    background: var(--sd-ok-bg);
+    border-color: var(--sd-ok);
+    color: var(--sd-ok);
+  }
+
+  .sd-pill--warn {
+    background: var(--sd-warn-bg);
+    border-color: var(--sd-warn);
+    color: var(--sd-warn);
+  }
+
+  .sd-pill--danger {
+    background: var(--sd-danger-bg);
+    border-color: var(--sd-danger);
+    color: var(--sd-danger);
+  }
+
+  .sd-pill--accent {
+    background: var(--sd-accent-soft);
+    border-color: var(--sd-accent-1);
+    color: var(--sd-accent-1);
+  }
+
+  .sd-kpi {
+    background: var(--sd-surface);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-inner);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .sd-kpi__label {
+    font-family: var(--sd-font-label);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--sd-muted);
+  }
+
+  .sd-kpi__value {
+    font-family: var(--sd-font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--sd-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sd-kpi__hint {
+    font-family: var(--sd-font-mono);
+    font-size: 10px;
+    color: var(--sd-muted);
+  }
+
+  .sd-control {
+    font-family: var(--sd-font-body);
+    font-size: 13px;
+    padding: 6px 10px;
+    border-radius: var(--sd-radius-inner);
+    border: 1px solid var(--sd-border-strong);
+    background: var(--sd-bg);
+    color: var(--sd-ink);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .sd-control:focus-visible {
+    outline: 2px solid var(--sd-focus);
+    outline-offset: 1px;
+  }
+
+  .sd-tab {
+    flex: 1 1 auto;
+    padding: 6px 8px;
+    border-radius: var(--sd-radius-inner);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sd-muted);
+    font-family: var(--sd-font-label);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  .sd-tab--active {
+    background: var(--sd-accent-soft);
+    border-color: var(--sd-accent-1);
+    color: var(--sd-accent-1);
+  }
+
+  .sd-drawer {
+    background: var(--sd-surface);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .sd-code {
+    font-family: var(--sd-font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    background: var(--sd-surface-alt);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-inner);
+    padding: 8px 10px;
+    color: var(--sd-ink);
+    overflow-x: auto;
+    word-break: break-all;
+    margin: 0;
+  }
+
+  .sd-progress-track {
+    width: 100%;
+    height: 10px;
+    border-radius: var(--sd-radius-pill);
+    background: var(--sd-surface-alt);
+    border: 1px solid var(--sd-border);
+    overflow: hidden;
+  }
+
+  .sd-progress-fill {
+    height: 100%;
+    background: var(--sd-accent-1);
+    transition: width 0.12s ease;
+  }
+}

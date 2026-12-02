@@ -1,0 +1,255 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  createAsset,
+  fetchAssets,
+  fetchHealth,
+  fetchResearchTrace,
+} from '../api/client';
+import type { AssetKind, ProductName } from '../api/types';
+import { useStudioStore } from '../store/useStudioStore';
+import { ProvenanceInspector, gatePillClass } from './ProvenanceInspector';
+
+interface NavProductItem {
+  to: string;
+  product: ProductName;
+  label: string;
+  desc: string;
+}
+
+const NAV_ITEMS: NavProductItem[] = [
+  { to: '/surface', product: 'surface', label: 'Surface', desc: 'Watertight SDF + OpenPBR' },
+  { to: '/contact', product: 'contact', label: 'Contact', desc: '60 Hz IPC/MPM Solver' },
+  { to: '/shader', product: 'shader', label: 'Shader', desc: 'SSE Progressive Relight' },
+  { to: '/motion', product: 'motion', label: 'Motion', desc: 'FK Retarget + Loop Drift' },
+  { to: '/twin', product: 'twin', label: 'Twin', desc: 'OpenUSD + ΔE2000 Interop' },
+];
+
+const PRODUCT_TO_KIND: Record<ProductName, AssetKind> = {
+  surface: 'mesh',
+  contact: 'scene',
+  shader: 'material',
+  motion: 'motion',
+  twin: 'twin',
+};
+
+function productFromPathname(pathname: string): ProductName {
+  if (pathname.startsWith('/contact')) return 'contact';
+  if (pathname.startsWith('/shader')) return 'shader';
+  if (pathname.startsWith('/motion')) return 'motion';
+  if (pathname.startsWith('/twin')) return 'twin';
+  return 'surface';
+}
+
+export const StudioShell: React.FC = () => {
+  const location = useLocation();
+  const [pinCounter, setPinCounter] = useState(1);
+
+  const {
+    theme,
+    toggleTheme,
+    assets,
+    setAssets,
+    addAsset,
+    activeAssetSha,
+    selectAssetSha,
+    activeGateStatus,
+    activeGateEvaluations,
+    activeBundle,
+    inspectorOpen,
+    setInspectorOpen,
+    inspectorTab,
+    setInspectorTab,
+    setActiveProduct,
+  } = useStudioStore();
+
+  const activeProduct = useMemo(
+    () => productFromPathname(location.pathname),
+    [location.pathname],
+  );
+
+  useEffect(() => {
+    setActiveProduct(activeProduct);
+  }, [activeProduct, setActiveProduct]);
+
+  const healthQuery = useQuery({
+    queryKey: ['health'],
+    queryFn: ({ signal }) => fetchHealth(signal),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const assetsQuery = useQuery({
+    queryKey: ['assets'],
+    queryFn: ({ signal }) => fetchAssets(signal),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (assetsQuery.data && assetsQuery.data.length > 0) {
+      setAssets(assetsQuery.data);
+    }
+  }, [assetsQuery.data, setAssets]);
+
+  const traceQuery = useQuery({
+    queryKey: ['research-trace', activeProduct],
+    queryFn: ({ signal }) => fetchResearchTrace(activeProduct, signal),
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const pinAssetMutation = useMutation({
+    mutationFn: () => {
+      const idx = pinCounter;
+      const kind = PRODUCT_TO_KIND[activeProduct];
+      return createAsset({
+        name: `Pinned ${activeProduct.toUpperCase()} Asset ${idx}`,
+        kind,
+        payload_text: `lumen-graphics-os:${activeProduct}:pinned-asset:${idx}`,
+        openusd_uri: `usd://lumen/pinned/${activeProduct}-${idx}.usda`,
+      });
+    },
+    onSuccess: (record) => {
+      setPinCounter((c) => c + 1);
+      addAsset(record);
+    },
+  });
+
+  return (
+    <div className="lm-shell">
+      <header className="lm-topbar">
+        <div className="lm-brand-group">
+          <span className="lm-brand-mark" aria-hidden="true">
+            LM
+          </span>
+          <div className="lm-brand-text">
+            <h1 className="lm-brand-title">Lumen Studio</h1>
+            <span className="lm-brand-sub" data-testid="topbar-worker-mode">
+              Graphics OS · {healthQuery.data?.worker_mode ?? 'mock'} worker · v
+              {healthQuery.data?.version ?? '0.1.0'}
+            </span>
+          </div>
+        </div>
+
+        <div className="lm-topbar-meta">
+          <span
+            className="lm-sha-pill"
+            title={`Active Asset SHA-256: ${activeAssetSha}`}
+            data-testid="active-asset-sha"
+          >
+            <span className="lm-sha-prefix">SHA-256</span>{' '}
+            <span>{activeAssetSha.slice(0, 12)}</span>
+          </span>
+
+          <span
+            className={gatePillClass(activeGateStatus)}
+            data-testid="gate-status-pill"
+          >
+            Gate: {activeGateStatus}
+          </span>
+
+          <button
+            type="button"
+            className="sd-btn lm-mobile-only"
+            onClick={() => setInspectorOpen(!inspectorOpen)}
+            aria-expanded={inspectorOpen}
+            aria-label="Toggle Provenance Inspector"
+            data-testid="mobile-inspector-toggle"
+          >
+            {inspectorOpen ? 'Close Inspector' : 'Inspector'}
+          </button>
+
+          <button
+            type="button"
+            className="sd-btn"
+            onClick={toggleTheme}
+            aria-label={
+              theme === 'research-light'
+                ? 'Switch to dark theme'
+                : 'Switch to light theme'
+            }
+            data-testid="theme-toggle"
+          >
+            {theme === 'research-light' ? 'Dark Theme' : 'Light Theme'}
+          </button>
+        </div>
+      </header>
+
+      <div className="lm-workspace">
+        <nav className="lm-left-rail" aria-label="Lumen Graphics OS Products">
+          <div className="sd-card">
+            <span className="sd-eyebrow">Products</span>
+            <ul className="lm-nav-list">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    className={({ isActive }) =>
+                      `lm-nav-link ${isActive ? 'lm-nav-link--active' : ''}`
+                    }
+                    data-testid={`nav-${item.product}`}
+                  >
+                    <span className="lm-nav-name">{item.label}</span>
+                    <span className="lm-nav-desc">{item.desc}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="sd-card lm-asset-queue-desktop">
+            <div className="lm-asset-header">
+              <span className="sd-eyebrow">Asset Queue</span>
+              <button
+                type="button"
+                className="sd-btn sd-btn--sm"
+                onClick={() => pinAssetMutation.mutate()}
+                disabled={pinAssetMutation.isPending}
+                data-testid="pin-asset-btn"
+              >
+                {pinAssetMutation.isPending ? 'Pinning...' : '+ Pin Asset'}
+              </button>
+            </div>
+            <ul className="lm-asset-list" data-testid="asset-queue">
+              {assets.map((asset) => {
+                const isActive = asset.payload_sha256 === activeAssetSha;
+                return (
+                  <li key={asset.payload_sha256}>
+                    <button
+                      type="button"
+                      className={`lm-asset-btn ${isActive ? 'lm-asset-btn--active' : ''}`}
+                      onClick={() => selectAssetSha(asset.payload_sha256)}
+                    >
+                      <span className="lm-asset-label">{asset.name}</span>
+                      <span className="lm-asset-sha">
+                        {asset.payload_sha256.slice(0, 16)}...
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </nav>
+
+        <main className="lm-stage" data-testid="studio-center-stage">
+          <Outlet />
+        </main>
+
+        <ProvenanceInspector
+          open={inspectorOpen}
+          onClose={() => setInspectorOpen(false)}
+          activeTab={inspectorTab}
+          onTabChange={setInspectorTab}
+          activeAssetSha={activeAssetSha}
+          activeGateStatus={activeGateStatus}
+          gateEvaluations={activeGateEvaluations}
+          bundle={activeBundle}
+          trace={traceQuery.data}
+        />
+      </div>
+    </div>
+  );
+};
