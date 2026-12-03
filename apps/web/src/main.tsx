@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import './styles/tokens.css';
+import '@mehtama1234/signal-desk-ui/tokens.css';
+import '@mehtama1234/signal-desk-ui/css/vision.css';
 import './styles/components.css';
 import './styles/app.css';
 import { App } from './App';

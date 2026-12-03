@@ -33,7 +33,7 @@ export const AppRoutes: React.FC = () => (
 
 export const App: React.FC = () => (
   <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AppRoutes />
     </BrowserRouter>
   </QueryClientProvider>

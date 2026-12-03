@@ -230,6 +230,14 @@ class TwinRequest(BaseModel):
     sightline_bundle_sha256: SHA256Str | None = None
 
 
+class SightlineGraphicsChainRequest(BaseModel):
+    """Signed Sightline Spatial envelope and deterministic Lumen parameters."""
+
+    sightline_bundle: dict[str, Any]
+    views: int = Field(default=24, ge=2, le=64)
+    shader_spp: int = Field(default=64, ge=4, le=512)
+
+
 class ProductResponse(BaseModel):
     """Unified product pipeline response carrying metrics, gate scorecard, cache status, and EvidenceBundle."""
 

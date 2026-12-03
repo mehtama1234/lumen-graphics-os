@@ -26,11 +26,13 @@ from packages.core.models import (
     ProductResponse,
     ResearchTraceResponse,
     ShaderRequest,
+    SightlineGraphicsChainRequest,
     SurfaceRequest,
     TwinRequest,
 )
 from packages.orchestrator.dag import DeterministicDagOrchestrator
 from packages.products.contact.pipeline import run_contact_pipeline
+from packages.products.interop import run_sightline_graphics_chain
 from packages.products.motion.pipeline import run_motion_pipeline
 from packages.products.research_trace import get_research_trace
 from packages.products.shader.pipeline import run_shader_pipeline
@@ -209,6 +211,11 @@ def create_app(worker_mode: str | None = None) -> FastAPI:
             orchestrator,
             openusd_uri=_lookup_openusd_uri(request.input_sha256),
         )
+
+    @api.post("/v1/interop/sightline-graphics-chain")
+    def sightline_graphics_chain(request: SightlineGraphicsChainRequest) -> dict[str, Any]:
+        """Accept a canonical Sightline Spatial bundle and return a linked Lumen chain."""
+        return run_sightline_graphics_chain(request, orchestrator)
 
     @api.websocket("/v1/contact/stream")
     async def contact_stream(websocket: WebSocket) -> None:

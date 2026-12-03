@@ -79,10 +79,15 @@ def verify_evidence_bundle(bundle: EvidenceBundle | dict[str, Any]) -> tuple[boo
         errors.append("c2pa_verified must be a boolean")
 
     siggraph_trace = doc.get("siggraph_trace")
-    if not isinstance(siggraph_trace, dict):
-        errors.append("Missing or invalid siggraph_trace object")
-    elif not is_valid_sha256(siggraph_trace.get("source_sha256")):
-        errors.append("Invalid siggraph_trace.source_sha256")
+    cvpr_trace = doc.get("cvpr_trace")
+    if isinstance(siggraph_trace, dict):
+        if not is_valid_sha256(siggraph_trace.get("source_sha256")):
+            errors.append("Invalid siggraph_trace.source_sha256")
+    elif isinstance(cvpr_trace, dict):
+        if not all(isinstance(cvpr_trace.get(key), str) and cvpr_trace[key] for key in ("pillar", "subtheme", "lab_receipt")):
+            errors.append("Invalid cvpr_trace provenance object")
+    else:
+        errors.append("Missing or invalid research trace object")
 
     expected = compute_bundle_sha256(doc)
     actual = doc.get("bundle_sha256")
