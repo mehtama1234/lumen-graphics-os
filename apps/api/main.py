@@ -33,6 +33,7 @@ from packages.core.models import (
     SurfaceRequest,
     TwinRequest,
 )
+from packages.core.spatial_contract import SpatialContractError, verify_spatial_contract
 from packages.orchestrator.dag import DeterministicDagOrchestrator
 from packages.products.contact.pipeline import run_contact_pipeline
 from packages.products.interop import run_sightline_graphics_chain
@@ -62,7 +63,9 @@ def create_app(
 ) -> FastAPI:
     """Create and configure a Lumen Graphics OS FastAPI instance."""
     worker = create_worker(worker_mode)
-    resolved_interop_token = interop_token if interop_token is not None else os.getenv("LUMEN_INTEROP_TOKEN")
+    resolved_interop_token = (
+        interop_token if interop_token is not None else os.getenv("LUMEN_INTEROP_TOKEN")
+    )
     durable_interop = interop_repository or InteropRepository(os.getenv("LUMEN_DATABASE_URL"))
     orchestrator = DeterministicDagOrchestrator(worker)
     asset_store = ContentAddressedAssetStore()
@@ -230,15 +233,26 @@ def create_app(
     ) -> dict[str, Any]:
         """Accept a canonical Sightline Spatial bundle and return a linked Lumen chain."""
         if not resolved_interop_token:
-            raise HTTPException(status_code=503, detail="Sightline interop is disabled until LUMEN_INTEROP_TOKEN is configured.")
+            raise HTTPException(
+                status_code=503,
+                detail="Sightline interop is disabled until LUMEN_INTEROP_TOKEN is configured.",
+            )
         expected = f"Bearer {resolved_interop_token}"
         if authorization is None or not hmac.compare_digest(authorization, expected):
             raise HTTPException(status_code=401, detail="Invalid service authorization.")
         if idempotency_key is None or not 8 <= len(idempotency_key) <= 128:
-            raise HTTPException(status_code=400, detail="A valid Idempotency-Key header is required.")
+            raise HTTPException(
+                status_code=400, detail="A valid Idempotency-Key header is required."
+            )
         source_valid, source_errors = verify_evidence_bundle(request.sightline_bundle)
         if not source_valid:
             raise HTTPException(status_code=422, detail={"invalid_sightline_bundle": source_errors})
+        try:
+            verify_spatial_contract(request.sightline_bundle)
+        except SpatialContractError as exc:
+            raise HTTPException(
+                status_code=422, detail={"invalid_spatial_contract": str(exc)}
+            ) from exc
         request_sha256 = compute_params_hash(
             {
                 "source_bundle_sha256": request.sightline_bundle.get("bundle_sha256"),
@@ -266,7 +280,10 @@ def create_app(
     ) -> dict[str, Any]:
         """Retrieve an immutable Evidence Bundle by its content digest."""
         if not resolved_interop_token:
-            raise HTTPException(status_code=503, detail="Sightline interop is disabled until LUMEN_INTEROP_TOKEN is configured.")
+            raise HTTPException(
+                status_code=503,
+                detail="Sightline interop is disabled until LUMEN_INTEROP_TOKEN is configured.",
+            )
         expected = f"Bearer {resolved_interop_token}"
         if authorization is None or not hmac.compare_digest(authorization, expected):
             raise HTTPException(status_code=401, detail="Invalid service authorization.")
