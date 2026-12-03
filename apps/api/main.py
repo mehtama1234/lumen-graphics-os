@@ -16,6 +16,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
 
 from apps.api.store import ContentAddressedAssetStore
+from packages.core.crypto import compute_params_hash, verify_evidence_bundle
 from packages.core.invariants import evaluate_invariant_3
 from packages.core.models import (
     AssetCreateRequest,
@@ -40,6 +41,7 @@ from packages.products.research_trace import get_research_trace
 from packages.products.shader.pipeline import run_shader_pipeline
 from packages.products.surface.pipeline import run_surface_pipeline
 from packages.products.twin.pipeline import run_twin_pipeline
+from packages.storage.interop_repository import IdempotencyConflict, InteropRepository
 from packages.workers.base import WorkerRequest
 from packages.workers.factory import create_worker
 
@@ -53,10 +55,15 @@ def _format_sse(event_name: str, payload: dict[str, Any]) -> str:
     return f"event: {event_name}\ndata: {data}\n\n"
 
 
-def create_app(worker_mode: str | None = None, interop_token: str | None = None) -> FastAPI:
+def create_app(
+    worker_mode: str | None = None,
+    interop_token: str | None = None,
+    interop_repository: InteropRepository | None = None,
+) -> FastAPI:
     """Create and configure a Lumen Graphics OS FastAPI instance."""
     worker = create_worker(worker_mode)
     resolved_interop_token = interop_token if interop_token is not None else os.getenv("LUMEN_INTEROP_TOKEN")
+    durable_interop = interop_repository or InteropRepository(os.getenv("LUMEN_DATABASE_URL"))
     orchestrator = DeterministicDagOrchestrator(worker)
     asset_store = ContentAddressedAssetStore()
 
@@ -219,6 +226,7 @@ def create_app(worker_mode: str | None = None, interop_token: str | None = None)
     def sightline_graphics_chain(
         request: SightlineGraphicsChainRequest,
         authorization: str | None = Header(default=None),
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ) -> dict[str, Any]:
         """Accept a canonical Sightline Spatial bundle and return a linked Lumen chain."""
         if not resolved_interop_token:
@@ -226,7 +234,49 @@ def create_app(worker_mode: str | None = None, interop_token: str | None = None)
         expected = f"Bearer {resolved_interop_token}"
         if authorization is None or not hmac.compare_digest(authorization, expected):
             raise HTTPException(status_code=401, detail="Invalid service authorization.")
-        return run_sightline_graphics_chain(request, orchestrator)
+        if idempotency_key is None or not 8 <= len(idempotency_key) <= 128:
+            raise HTTPException(status_code=400, detail="A valid Idempotency-Key header is required.")
+        source_valid, source_errors = verify_evidence_bundle(request.sightline_bundle)
+        if not source_valid:
+            raise HTTPException(status_code=422, detail={"invalid_sightline_bundle": source_errors})
+        request_sha256 = compute_params_hash(
+            {
+                "source_bundle_sha256": request.sightline_bundle.get("bundle_sha256"),
+                "views": request.views,
+                "shader_spp": request.shader_spp,
+            }
+        )
+        try:
+            replay = durable_interop.get_response(idempotency_key, request_sha256)
+        except IdempotencyConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        if replay is not None:
+            return replay
+        result = run_sightline_graphics_chain(request, orchestrator)
+        bundles = [step["evidence_bundle"] for step in result["steps"]]
+        try:
+            return durable_interop.save_chain(idempotency_key, request_sha256, result, bundles)
+        except IdempotencyConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @api.get("/v1/interop/evidence-bundles/{bundle_sha256}")
+    def get_interop_evidence_bundle(
+        bundle_sha256: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        """Retrieve an immutable Evidence Bundle by its content digest."""
+        if not resolved_interop_token:
+            raise HTTPException(status_code=503, detail="Sightline interop is disabled until LUMEN_INTEROP_TOKEN is configured.")
+        expected = f"Bearer {resolved_interop_token}"
+        if authorization is None or not hmac.compare_digest(authorization, expected):
+            raise HTTPException(status_code=401, detail="Invalid service authorization.")
+        bundle = durable_interop.get_bundle(bundle_sha256)
+        if bundle is None:
+            raise HTTPException(status_code=404, detail="Evidence Bundle not found.")
+        valid, errors = verify_evidence_bundle(bundle)
+        if not valid:
+            raise HTTPException(status_code=500, detail={"stored_bundle_integrity_error": errors})
+        return bundle
 
     @api.websocket("/v1/contact/stream")
     async def contact_stream(websocket: WebSocket) -> None:

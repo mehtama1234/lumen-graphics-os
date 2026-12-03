@@ -57,3 +57,9 @@ When `POST /v1/twin/verify` receives an optional `sightline_bundle_sha256` (64 l
 ```
 
 Because both schemas declare `"additionalProperties": true`, Sightline verifiers validate Lumen's envelope fields and canonical `bundle_sha256` without rejecting `siggraph_trace`, `openusd_uri`, or `sightline_interop`.
+
+## 5. Authenticated durable graphics-chain exchange
+
+`POST /v1/interop/sightline-graphics-chain` requires a bearer service credential and an `Idempotency-Key`. The receiver verifies the source envelope before looking up a replay, runs Surface → Contact → Shader → Motion → Twin, then atomically stores all five child bundles and the response. A repeated key with the same source digest and parameters returns the stored response; reusing a key with different parameters returns `409`.
+
+`GET /v1/interop/evidence-bundles/{bundle_sha256}` retrieves a stored child by its digest and requires the same service credential. The receiver re-verifies the stored canonical hash before returning the object. Compose points `LUMEN_DATABASE_URL` at PostgreSQL 16; local unit tests can inject a SQLite repository for deterministic storage checks. Production deployments must use a managed secret and TLS, define retention/compaction, and protect the database with service-specific role grants.
