@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from packages.core.crypto import compute_bundle_sha256, verify_evidence_bundle
 from packages.core.models import (
     ContactRequest,
+    MotionRequest,
     ShaderRequest,
     SightlineGraphicsChainRequest,
     SurfaceRequest,
@@ -16,6 +17,7 @@ from packages.core.models import (
 )
 from packages.orchestrator.dag import DeterministicDagOrchestrator
 from packages.products.contact.pipeline import run_contact_pipeline
+from packages.products.motion.pipeline import run_motion_pipeline
 from packages.products.shader.pipeline import run_shader_pipeline
 from packages.products.surface.pipeline import run_surface_pipeline
 from packages.products.twin.pipeline import run_twin_pipeline
@@ -62,14 +64,19 @@ def run_sightline_graphics_chain(
         shader.evidence_bundle.model_dump(mode="json"), contact_bundle["bundle_sha256"]
     )
 
+    motion = run_motion_pipeline(MotionRequest(input_sha256=asset_sha), orchestrator)
+    motion_bundle = _child_bundle(
+        motion.evidence_bundle.model_dump(mode="json"), shader_bundle["bundle_sha256"]
+    )
+
     twin = run_twin_pipeline(
         TwinRequest(input_sha256=asset_sha, sightline_bundle_sha256=source_sha), orchestrator
     )
     twin_bundle = _child_bundle(
-        twin.evidence_bundle.model_dump(mode="json"), shader_bundle["bundle_sha256"]
+        twin.evidence_bundle.model_dump(mode="json"), motion_bundle["bundle_sha256"]
     )
 
-    steps = [surface_bundle, contact_bundle, shader_bundle, twin_bundle]
+    steps = [surface_bundle, contact_bundle, shader_bundle, motion_bundle, twin_bundle]
     lineage = [source_sha, *(str(bundle["bundle_sha256"]) for bundle in steps)]
     for index, bundle in enumerate(steps):
         ok, reasons = verify_evidence_bundle(bundle)

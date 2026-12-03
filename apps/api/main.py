@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
+import os
 import time
 from collections.abc import AsyncIterator
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
@@ -51,9 +53,10 @@ def _format_sse(event_name: str, payload: dict[str, Any]) -> str:
     return f"event: {event_name}\ndata: {data}\n\n"
 
 
-def create_app(worker_mode: str | None = None) -> FastAPI:
+def create_app(worker_mode: str | None = None, interop_token: str | None = None) -> FastAPI:
     """Create and configure a Lumen Graphics OS FastAPI instance."""
     worker = create_worker(worker_mode)
+    resolved_interop_token = interop_token if interop_token is not None else os.getenv("LUMEN_INTEROP_TOKEN")
     orchestrator = DeterministicDagOrchestrator(worker)
     asset_store = ContentAddressedAssetStore()
 
@@ -213,8 +216,16 @@ def create_app(worker_mode: str | None = None) -> FastAPI:
         )
 
     @api.post("/v1/interop/sightline-graphics-chain")
-    def sightline_graphics_chain(request: SightlineGraphicsChainRequest) -> dict[str, Any]:
+    def sightline_graphics_chain(
+        request: SightlineGraphicsChainRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
         """Accept a canonical Sightline Spatial bundle and return a linked Lumen chain."""
+        if not resolved_interop_token:
+            raise HTTPException(status_code=503, detail="Sightline interop is disabled until LUMEN_INTEROP_TOKEN is configured.")
+        expected = f"Bearer {resolved_interop_token}"
+        if authorization is None or not hmac.compare_digest(authorization, expected):
+            raise HTTPException(status_code=401, detail="Invalid service authorization.")
         return run_sightline_graphics_chain(request, orchestrator)
 
     @api.websocket("/v1/contact/stream")
