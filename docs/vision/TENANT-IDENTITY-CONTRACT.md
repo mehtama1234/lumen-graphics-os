@@ -39,6 +39,8 @@ Every product execution route, including procedural CSG evaluation, requires the
 
 ## Required release evidence
 
+The current published clean-clone backend verification and hosted Postgres CI result are recorded in [Gate 7 evidence](evidence/lumen-published-clean-clone-backend-2026-12-05.json). Frontend and deployment verification remain open because private Signal Desk package access, production identity configuration, and storage IAM are not yet provisioned.
+
 1. Anonymous asset list, registration, and content reads are rejected.
 2. Tenant A can list, create, and retrieve its own assets; Tenant B cannot list or read Tenant A metadata or content, even when it knows the digest.
 3. Tenant spoofing through request fields, headers, URL parameters, and bundle payloads has no effect.

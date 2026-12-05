@@ -1,0 +1,50 @@
+{
+  "evidence_id": "lumen-published-clean-clone-backend-2026-12-05",
+  "evidence_type": "published_clean_clone_backend_release_verification",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "7c2f592fb9beb70c2670066499fea886e5f0700d",
+    "working_tree_dirty": false,
+    "clone_depth": 1
+  },
+  "verification": {
+    "environment": "CPython 3.12.14",
+    "commands": [
+      "git clone --quiet --depth 1 --single-branch --branch codex/lumen-tenant-scoped https://github.com/mehtama1234/lumen-graphics-os.git /dev/shm/lumen-published-clean-clone",
+      "uv sync --locked --all-extras",
+      "uv run pytest specs/acceptance/test_invariants.py tests/ -q",
+      "uv run ruff check packages apps tests",
+      "uv run mypy packages apps",
+      "git diff --check"
+    ],
+    "python_suite": "91 passed, 1 skipped",
+    "skip_reason": "LUMEN_TEST_POSTGRES_URL is unset; the opt-in Postgres interop test was skipped.",
+    "ruff": "passed",
+    "mypy": "passed: 39 source files",
+    "diff_check": "passed",
+    "worktree": "clean"
+  },
+  "hosted_ci_cross_check": {
+    "run_id": 47565497072,
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47565497072",
+    "source_commit": "49d7f45e083d89d27e7550f574897672cf051131",
+    "backend_acceptance_postgres_ruff_mypy": "passed",
+    "frontend": "failed before tests because SIGNAL_DESK_READ_TOKEN is not configured"
+  },
+  "coverage": [
+    "anonymous procedural CSG is rejected in strict mode",
+    "an OIDC principal missing lumen:products:run is rejected",
+    "an authorized tenant with lumen:products:run reaches the existing CSG gate",
+    "production runtime enables strict credentials by default",
+    "production startup rejects explicit scoped-credential disable"
+  ],
+  "limitations": [
+    "No local PostgreSQL endpoint was configured; hosted CI passed its PostgreSQL-backed backend job for the implementation commit.",
+    "Hosted frontend typecheck/build/Playwright did not run because private Signal Desk package access is blocked by the missing repository secret.",
+    "Live identity provider, authoritative tenant membership, private bucket IAM, TLS/mTLS, and production deployment remain unverified."
+  ],
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "published_clean_clone_and_hosted_backend_verified_frontend_and_deployment_open"
+}
