@@ -5,7 +5,7 @@
   "source": {
     "repository": "mehtama1234/lumen-graphics-os",
     "branch": "codex/lumen-tenant-scoped",
-    "commit": "1d5ce90fbdc9aea8ba3eb86770a3e045baa5d606",
+    "commit": "a9fd55cbe89440bf976ffc3d317a9e04653a1cd7",
     "signal_desk_repository": "mehtama1234/signal-desk-ui",
     "signal_desk_branch": "codex/fix-vision-accessibility",
     "signal_desk_commit": "04e787c1383f41e1ade454ce5d35043139e50336"
@@ -36,14 +36,15 @@
     "unit_tests": "3 files, 19 tests passed",
     "production_build": "passed; JavaScript 133.85 kB gzip, CSS 41.75 kB gzip",
     "size_budgets": "passed; JavaScript budget 150 kB and CSS budget 48 kB gzip",
+    "accessibility_regression": "The Lumen ProvenanceInspector unit test asserts the Evidence Bundle preview is a PRE with tabindex=0 and an accessible name.",
     "playwright": "12 Chromium tests passed across desktop/mobile and light/dark states, including five product flows and content-addressed asset pinning",
     "git_diff_check": "passed",
     "source_tree_after_code_commit": "clean"
   },
   "hosted_ci": {
-    "run_id": "47575257770",
-    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47575257770",
-    "source_commit": "1d5ce90fbdc9aea8ba3eb86770a3e045baa5d606",
+    "run_id": "47575791724",
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47575791724",
+    "source_commit": "a9fd55cbe89440bf976ffc3d317a9e04653a1cd7",
     "backend_job": "passed",
     "frontend_job": "stopped at Configure read access to the pinned Signal Desk package because SIGNAL_DESK_READ_TOKEN is unavailable; frontend dependency installation and tests did not run"
   },
