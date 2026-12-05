@@ -1,0 +1,42 @@
+{
+  "evidence_id": "lumen-procedural-csg-openapi-local-2026-12-05",
+  "evidence_type": "secured_product_route_openapi_contract_parity",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "1a3a8b8af1f2af37568325412d1a0dc2d0598f3f",
+    "working_tree_dirty": false,
+    "snapshot_basis": "Clean code-and-test commit; evidence artifact is added in the next commit."
+  },
+  "change": {
+    "files": [
+      "specs/contracts/openapi.yaml",
+      "tests/integration/test_api.py"
+    ],
+    "summary": "Documents POST /v1/surface/procedural-csg, its LumenOidcBearerAuth requirement, request bounds, response fields, and 401/403/422 outcomes. Extends the scoped-credential contract test to pin the operation security and CSG request/response schemas."
+  },
+  "verification": {
+    "environment": "CPython 3.12.14; locked Lumen dev dependencies",
+    "commands": [
+      "uv run pytest specs/acceptance/test_invariants.py tests/ -q",
+      "uv run ruff check packages apps tests",
+      "uv run mypy packages apps",
+      "git diff --check",
+      "uv run python -c 'import yaml; from pathlib import Path; c=yaml.safe_load(Path(\"specs/contracts/openapi.yaml\").read_text()); assert \"/v1/surface/procedural-csg\" in c[\"paths\"]; assert c[\"paths\"][\"/v1/surface/procedural-csg\"][\"post\"][\"security\"] == [{\"LumenOidcBearerAuth\": []}]; print(\"OpenAPI CSG route security validated\")'"
+    ],
+    "python_suite": "91 passed, 1 skipped",
+    "skip_reason": "LUMEN_TEST_POSTGRES_URL is unset; opt-in PostgreSQL integration was skipped.",
+    "ruff": "passed",
+    "mypy": "passed: 39 source files",
+    "contract": "OpenAPI YAML parsed and the procedural CSG operation/security/schema assertions passed.",
+    "diff_check": "passed"
+  },
+  "limitations": [
+    "Hosted CI for this contract update has not yet completed.",
+    "The local PostgreSQL test was skipped; the hosted backend job for the preceding production-auth implementation passed PostgreSQL integration.",
+    "This contract does not configure a live OIDC provider or deployment identity policy."
+  ],
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "local_contract_parity_verified_hosted_contract_run_pending"
+}
