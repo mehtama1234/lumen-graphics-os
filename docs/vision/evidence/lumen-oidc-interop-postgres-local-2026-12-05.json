@@ -7,7 +7,7 @@
     "branch": "codex/lumen-tenant-scoped",
     "head_commit": "93ed13644ad72c2f4e5af8c1c922093210db83de",
     "working_tree_dirty": false,
-    "snapshot_basis": "Published test implementation commit; this evidence record and contract link are added in the following commit."
+    "snapshot_basis": "Published test implementation is at this commit; hosted verification ran on the same source commit."
   },
   "change": {
     "files": [
@@ -29,12 +29,22 @@
     "ruff": "passed",
     "mypy": "passed: 51 source files",
     "diff_check": "passed",
-    "database_isolation": "The fixture created and dropped a unique PostgreSQL schema for the test; the disposable PostgreSQL container was removed afterward."
+    "database_isolation": "The fixture created and dropped a unique PostgreSQL schema for the test; the disposable PostgreSQL container was removed afterward.",
+    "hosted_ci": {
+      "run_id": 47569601922,
+      "url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47569601922",
+      "tested_head": "93ed13644ad72c2f4e5af8c1c922093210db83de",
+      "acceptance_invariants": "13 passed",
+      "backend_tests": "82 passed, including PostgreSQL OIDC tenant isolation",
+      "ruff": "passed",
+      "mypy": "passed: 51 source files",
+      "frontend": "blocked before private package dependency installation and tests"
+    }
   },
   "limitations": [
-    "Hosted CI has not yet completed for this new test commit.",
+    "Hosted frontend build and E2E remain unverified because the private Signal Desk package read token is unavailable.",
     "The OIDC signature is verified against a generated local RSA key and fake JWKS client; live issuer and authoritative tenant membership are separate deployment gates."
   ],
   "release_gate": "tenant_safe_boundaries_and_interoperability",
-  "release_status": "postgres_oidc_interop_tenant_isolation_verified_locally_hosted_run_pending"
+  "release_status": "postgres_oidc_interop_tenant_isolation_verified_locally_and_hosted_backend_frontend_dependency_blocked"
 }
