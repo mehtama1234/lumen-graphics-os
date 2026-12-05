@@ -17,7 +17,7 @@
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.4.0",
     "zustand": "^5.0.3",
-    "@mehtama1234/signal-desk-ui": "git+https://github.com/mehtama1234/signal-desk-ui.git#a97f406ef01e0673250a5acba4173e90f5427058"
+    "@mehtama1234/signal-desk-ui": "git+https://github.com/mehtama1234/signal-desk-ui.git#04e787c1383f41e1ade454ce5d35043139e50336"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
