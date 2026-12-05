@@ -1,0 +1,33 @@
+{
+  "evidence_id": "lumen-cross-fleet-hard-gates-local-2026-12-05",
+  "evidence_type": "cross_fleet_interop_safety_and_tenant_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/shared-provenance-contract",
+    "commit": "5431a487e2dca47baf3c11063873201317790178",
+    "working_tree_clean_before_verification": true
+  },
+  "verification": {
+    "commands": [
+      ".venv/bin/pytest -q tests/integration/test_interop.py -k 'chain_verifies_persists_and_replays or each_graphics_hard_gate_blocks_the_chain or rejects_missing_or_tampered_spatial_contract or rejects_tampered_input'",
+      ".venv/bin/pytest -q tests/integration/test_oidc_tenant_api.py -k 'tenant_scope_protects_assets_and_product_routes or interop_replay_and_evidence_lineage_are_tenant_scoped'"
+    ],
+    "results": {
+      "interop": "4 passed, 10 deselected in 0.69s",
+      "oidc_tenant": "2 passed, 2 deselected in 0.59s",
+      "total": "6 passed"
+    },
+    "covered_contracts": [
+      "Sightline graphics chain verifies, persists, and deterministically replays",
+      "Each graphics hard gate stops downstream chain success",
+      "Missing or tampered spatial contracts and tampered source input are rejected",
+      "OIDC product routes and interop/evidence lineage enforce tenant scope"
+    ],
+    "warnings": [
+      "pytest-asyncio reports the loop scope is not explicitly configured",
+      "Starlette reports its TestClient integration with httpx is deprecated"
+    ]
+  },
+  "release_status": "cross_fleet_chain_hard_gates_tamper_rejection_and_oidc_tenant_scope_passed_locally; hosted_ci_and_production_identity_provider_evidence_remain_separate_gates"
+}
