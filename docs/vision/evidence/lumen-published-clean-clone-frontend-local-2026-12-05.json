@@ -41,8 +41,12 @@
     "clone_final_state": "clean"
   },
   "hosted_ci": {
-    "run_id": "47570517686",
-    "result": "backend job passed; frontend installed pinned pnpm 12.21.0, then failed closed at Configure read access to the pinned Signal Desk package because SIGNAL_DESK_READ_TOKEN is unavailable; hosted frontend tests did not run"
+    "latest_run_id": "47571257896",
+    "latest_run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47571257896",
+    "source_commit": "5b7eefb3c2cfb13158c757a47da6963b5f1bbfca",
+    "backend_job": "success",
+    "frontend_job": "failed at Configure read access to the pinned Signal Desk package because SIGNAL_DESK_READ_TOKEN is unavailable; hosted frontend tests did not run",
+    "pinned_pnpm_setup": "Run 47570517686 installed pinned pnpm 12.21.0 before the same private-package secret preflight failed."
   },
   "limitations": [
     "Frontend proof is local, using the exact pinned Signal Desk source commit; hosted frontend CI remains blocked by the missing repository secret SIGNAL_DESK_READ_TOKEN.",
