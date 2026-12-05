@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 import yaml
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from apps.api.main import create_app
@@ -114,10 +115,9 @@ def test_openapi_covers_every_runtime_http_route_and_auth_boundary(
     }
     runtime_operations: set[tuple[str, str]] = set()
     for route in app.routes:
-        methods = getattr(route, "methods", None)
-        if not methods:
+        if not isinstance(route, APIRoute):
             continue
-        for method in methods:
+        for method in route.methods or set():
             operation = (route.path, method.lower())
             if not route.path.startswith("/v1/"):
                 continue
