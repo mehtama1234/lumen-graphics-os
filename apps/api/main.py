@@ -129,12 +129,23 @@ def create_app(
         for token in os.getenv("LUMEN_ASSET_WRITE_PREVIOUS_TOKENS", "").split(",")
         if token.strip()
     )
+    runtime_environment = os.getenv("LUMEN_RUNTIME_ENVIRONMENT", "development").strip().lower()
+    if runtime_environment not in {"development", "test", "production"}:
+        raise RuntimeError(
+            "LUMEN_RUNTIME_ENVIRONMENT must be development, test, or production."
+        )
     enforce_scoped_credentials = os.getenv("LUMEN_ENFORCE_SCOPED_CREDENTIALS", "").strip().lower()
     if enforce_scoped_credentials and enforce_scoped_credentials not in {
         "1", "true", "yes", "0", "false", "no"
     }:
         raise RuntimeError("LUMEN_ENFORCE_SCOPED_CREDENTIALS must be a boolean value when set.")
-    strict_mode = enforce_scoped_credentials in {"1", "true", "yes"}
+    if runtime_environment == "production" and enforce_scoped_credentials in {"0", "false", "no"}:
+        raise RuntimeError(
+            "Production runtime cannot disable LUMEN_ENFORCE_SCOPED_CREDENTIALS."
+        )
+    strict_mode = runtime_environment == "production" or enforce_scoped_credentials in {
+        "1", "true", "yes"
+    }
     allowed_origins = tuple(
         origin.strip()
         for origin in os.getenv("LUMEN_ALLOWED_ORIGINS", "").split(",")
@@ -677,7 +688,11 @@ def create_app(
             raise HTTPException(status_code=404, detail="Evidence Bundle not found.")
         return lineage[-1]
     @api.post("/v1/surface/procedural-csg")
-    def surface_procedural_csg(request: ProceduralCsgRequest) -> dict[str, Any]:
+    def surface_procedural_csg(
+        request: ProceduralCsgRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        _product_principal(authorization)
         return evaluate_procedural_csg(request)
 
     @api.websocket("/v1/contact/stream")

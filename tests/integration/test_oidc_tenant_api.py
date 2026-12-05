@@ -123,6 +123,26 @@ def test_oidc_tenant_scope_protects_assets_and_product_routes(monkeypatch) -> No
         )
         assert allowed.status_code == 200
         assert allowed.json()["evidence_bundle"]["openusd_uri"] == "usd://private/tenant-a.usda"
+        csg_request = {
+            "input_sha256": "a" * 64,
+            "csg_script": "part = box(1, 1, 1)",
+            "parts": ["part"],
+            "mates": [],
+            "non_manifold_edges": 0,
+            "brdf_energy_max": 0.9,
+        }
+        assert client.post("/v1/surface/procedural-csg", json=csg_request).status_code == 401
+        denied_csg = client.post(
+            "/v1/surface/procedural-csg",
+            headers={"Authorization": f"Bearer {missing_scope}"},
+            json=csg_request,
+        )
+        assert denied_csg.status_code == 403
+        allowed_csg = client.post(
+            "/v1/surface/procedural-csg", headers=auth_a, json=csg_request
+        )
+        assert allowed_csg.status_code == 200
+        assert allowed_csg.json()["gate_status"] == "PASS"
         tenant_b_result = client.post(
             "/v1/surface/reconstruct",
             headers=auth_b,
@@ -156,3 +176,50 @@ def test_oidc_tenant_scope_protects_assets_and_product_routes(monkeypatch) -> No
             headers={**auth_a, "Origin": "https://attacker.example.test"},
         )
         assert rejected_origin.status_code == 403
+
+
+def test_production_runtime_cannot_disable_scoped_credentials(monkeypatch) -> None:
+    monkeypatch.setenv("LUMEN_RUNTIME_ENVIRONMENT", "production")
+    monkeypatch.setenv("LUMEN_ENFORCE_SCOPED_CREDENTIALS", "false")
+
+    with pytest.raises(RuntimeError, match="Production runtime cannot disable"):
+        create_app()
+
+
+def test_production_runtime_requires_scoped_credentials_by_default(monkeypatch) -> None:
+    monkeypatch.setenv("LUMEN_RUNTIME_ENVIRONMENT", "production")
+    monkeypatch.delenv("LUMEN_ENFORCE_SCOPED_CREDENTIALS", raising=False)
+    monkeypatch.setenv("LUMEN_ASSET_TENANT_ID", "service-default")
+    monkeypatch.setenv("LUMEN_ALLOWED_ORIGINS", "https://studio.example.test")
+    monkeypatch.setenv("LUMEN_EVIDENCE_READ_TOKEN", "evidence-token-" + "e" * 48)
+    monkeypatch.setenv("LUMEN_ASSET_READ_TOKEN", "asset-token-" + "a" * 48)
+    monkeypatch.setenv("LUMEN_ASSET_WRITE_TOKEN", "asset-write-token-" + "w" * 48)
+    interop_token = "interop-token-" + "i" * 48
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    verifier = OidcTenantVerifier(
+        "https://identity.example.test/issuer",
+        "lumen-api",
+        "https://identity.example.test/jwks.json",
+        jwks_client=FakeJwkClient(private_key.public_key()),
+    )
+    with TemporaryDirectory() as temp_dir:
+        root = Path(temp_dir)
+        app = create_app(
+            worker_mode="mock",
+            interop_token=interop_token,
+            interop_repository=InteropRepository(f"sqlite:///{root / 'production.sqlite3'}"),
+            asset_blob_store=CasBlobStore(root / "cas"),
+            asset_tenant_id="service-default",
+            oidc_verifier=verifier,
+        )
+        client = TestClient(app)
+        assert client.get("/v1/health").status_code == 200
+        assert client.post(
+            "/v1/surface/procedural-csg",
+            json={
+                "input_sha256": "a" * 64,
+                "csg_script": "part = box(1, 1, 1)",
+                "parts": ["part"],
+                "mates": [],
+            },
+        ).status_code == 401

@@ -33,7 +33,9 @@ Canonical Evidence Bundle bytes and SHA-256 lineage remain portable. Tenant auth
 
 Existing global asset rows have no trustworthy owner. Startup migration copies them into an `unassigned` scope that ordinary tenant queries cannot read. Operators may map a row to a tenant only from a documented source of truth; migration must not infer ownership from hashes, names, or request history. Golden fixture rows are re-created into the configured local/demo scope.
 
-The production API does not start with tenant authorization disabled. Strict scoped credential mode requires an explicit non-demo `LUMEN_ASSET_TENANT_ID`, a configured OIDC issuer/audience/JWKS URI, and explicit HTTPS `LUMEN_ALLOWED_ORIGINS`; it rejects the `local-demo` scope. Local deterministic demos may use that isolated scope. Production browser integration must acquire a provider token and send it in the Authorization header; it must not embed service secrets in the static app.
+Set `LUMEN_RUNTIME_ENVIRONMENT=production` in production deployments. Production runtime always enables strict scoped credential checks and startup fails if `LUMEN_ENFORCE_SCOPED_CREDENTIALS` is explicitly disabled. Strict mode requires an explicit non-demo `LUMEN_ASSET_TENANT_ID`, a configured OIDC issuer/audience/JWKS URI, and explicit HTTPS `LUMEN_ALLOWED_ORIGINS`; it rejects the `local-demo` scope. Local deterministic demos may use that isolated scope. Production browser integration must acquire a provider token and send it in the Authorization header; it must not embed service secrets in the static app.
+
+Every product execution route, including procedural CSG evaluation, requires the verified `lumen:products:run` capability in strict mode. Health and research-trace endpoints remain public by design; they expose service health and published research metadata, not tenant assets or customer evidence.
 
 ## Required release evidence
 
