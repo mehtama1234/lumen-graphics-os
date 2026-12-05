@@ -64,6 +64,22 @@ def test_openapi_declares_scoped_lumen_credentials() -> None:
     assert paths["/v1/surface/reconstruct"]["post"]["security"] == [
         {"LumenOidcBearerAuth": []}
     ]
+    procedural_csg = paths["/v1/surface/procedural-csg"]["post"]
+    assert procedural_csg["operationId"] == "evaluateProceduralCsg"
+    assert procedural_csg["security"] == [{"LumenOidcBearerAuth": []}]
+    assert procedural_csg["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/ProceduralCsgRequest"
+    }
+    assert procedural_csg["responses"]["200"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/ProceduralCsgResponse"
+    }
+    schemas = contract["components"]["schemas"]
+    assert schemas["ProceduralCsgRequest"]["required"] == [
+        "input_sha256", "csg_script", "parts"
+    ]
+    assert schemas["TypedMate"]["properties"]["mate_type"]["enum"] == [
+        "peg_in_socket", "hinge_axis", "planar_flush", "coaxial"
+    ]
     schemes = contract["components"]["securitySchemes"]
     assert "LUMEN_INTEROP_PREVIOUS_TOKENS" in schemes["LumenInteropBearerAuth"]["description"]
     assert "LUMEN_EVIDENCE_READ_PREVIOUS_TOKENS" in schemes["LumenEvidenceReadBearerAuth"]["description"]
