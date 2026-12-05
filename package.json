@@ -8,6 +8,7 @@
     "typecheck": "pnpm --filter web typecheck",
     "test": "pnpm --filter web test",
     "build": "pnpm --filter web build",
+    "size": "pnpm --filter web size",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

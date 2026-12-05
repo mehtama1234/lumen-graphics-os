@@ -19,18 +19,44 @@ function walkFiles(dir: string, exts: string[]): string[] {
 }
 
 describe('Signal Desk UI Cascade Layers & Zero-Hex Isolation (ADR-003, Invariant 6)', () => {
-  it('declares cascade order and light/dark --sd-* tokens in tokens.css', () => {
-    const tokensCss = fs.readFileSync(
-      path.join(SRC_ROOT, 'styles', 'tokens.css'),
+  it('loads shared core styles and does not reimplement the shared button', () => {
+    const entry = fs.readFileSync(path.join(SRC_ROOT, 'main.tsx'), 'utf-8');
+    const componentsCss = fs.readFileSync(
+      path.join(SRC_ROOT, 'styles', 'components.css'),
       'utf-8',
     );
-    expect(tokensCss).toContain('@layer sd.tokens, sd.components, sd.boards;');
-    expect(tokensCss).toContain('@layer sd.tokens {');
-    expect(tokensCss).toContain('[data-theme="research-light"]');
-    expect(tokensCss).toContain('[data-theme="research-dark"]');
-    expect(tokensCss).toContain('--sd-bg:');
-    expect(tokensCss).toContain('--sd-surface:');
-    expect(tokensCss).toContain('--sd-accent-1:');
+    const shell = fs.readFileSync(
+      path.join(SRC_ROOT, 'components', 'StudioShell.tsx'),
+      'utf-8',
+    );
+
+    expect(entry).toContain("@mehtama1234/signal-desk-ui/css/core.css");
+    expect(componentsCss).not.toMatch(/\.sd-btn(?:\s|\{|:)/);
+    expect(shell).toContain("from '@mehtama1234/signal-desk-ui'");
+  });
+
+  it('uses shared Signal Desk form controls and keeps local settings styling out of kit selectors', () => {
+    const twin = fs.readFileSync(path.join(SRC_ROOT, 'views', 'TwinView.tsx'), 'utf-8');
+    const contact = fs.readFileSync(path.join(SRC_ROOT, 'views', 'ContactView.tsx'), 'utf-8');
+    const appCss = fs.readFileSync(path.join(SRC_ROOT, 'styles', 'app.css'), 'utf-8');
+    const componentsCss = fs.readFileSync(
+      path.join(SRC_ROOT, 'styles', 'components.css'),
+      'utf-8',
+    );
+
+    expect(twin).toContain('Checkbox, Select, TextField');
+    expect(contact).toContain('Switch');
+    expect(appCss).not.toContain('.lm-checkbox-row');
+    expect(componentsCss).not.toMatch(/\.sd-control(?:\s|\{|:)/);
+  });
+
+  it('loads the shared core and vision token/cascade layers from Signal Desk', () => {
+    const entry = fs.readFileSync(path.join(SRC_ROOT, 'main.tsx'), 'utf-8');
+    expect(entry).toContain('@mehtama1234/signal-desk-ui/tokens.css');
+    expect(entry).toContain('./styles/semantic-aliases.css');
+    expect(entry).toContain("@mehtama1234/signal-desk-ui/css/core.css");
+    expect(entry).toContain("@mehtama1234/signal-desk-ui/css/vision.css");
+    expect(fs.existsSync(path.join(SRC_ROOT, 'styles', 'tokens.css'))).toBe(false);
   });
 
   it('wraps components.css in @layer sd.components with zero hardcoded hex colors', () => {
@@ -40,6 +66,16 @@ describe('Signal Desk UI Cascade Layers & Zero-Hex Isolation (ADR-003, Invariant
     );
     expect(componentsCss).toContain('@layer sd.components {');
     expect(componentsCss.match(HEX_COLOR_RE) ?? []).toEqual([]);
+  });
+
+  it('maps Lumen semantic aliases only to public Signal Desk tokens', () => {
+    const aliases = fs.readFileSync(
+      path.join(SRC_ROOT, 'styles', 'semantic-aliases.css'),
+      'utf-8',
+    );
+    expect(aliases).toContain('--sd-ink: var(--ink);');
+    expect(aliases).toContain('--sd-bg: var(--page);');
+    expect(aliases.match(HEX_COLOR_RE) ?? []).toEqual([]);
   });
 
   it('wraps app.css in @layer sd.boards with zero hardcoded hex colors', () => {

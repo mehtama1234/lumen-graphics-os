@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Checkbox } from '@mehtama1234/signal-desk-ui';
 import { isAbortError, retargetMotion } from '../api/client';
 import { GOLDEN_ASSET_FALLBACKS } from '../api/fixtures';
 import type { ProductResponse } from '../api/types';
@@ -175,28 +176,22 @@ export const MotionView: React.FC = () => {
             />
           </label>
 
-          <label className="lm-checkbox-row">
-            <input
-              type="checkbox"
-              checked={floorLock}
-              onChange={(e) => setFloorLock(e.target.checked)}
-              data-testid="motion-floor-lock-toggle"
-            />
-            Floor Lock
-          </label>
+          <Checkbox
+            label="Floor Lock"
+            checked={floorLock}
+            onChange={(e) => setFloorLock(e.target.checked)}
+            data-testid="motion-floor-lock-toggle"
+          />
 
-          <label className="lm-checkbox-row">
-            <input
-              type="checkbox"
-              checked={jointLimitClamp}
-              onChange={(e) => setJointLimitClamp(e.target.checked)}
-            />
-            Joint Limit Clamp
-          </label>
+          <Checkbox
+            label="Joint Limit Clamp"
+            checked={jointLimitClamp}
+            onChange={(e) => setJointLimitClamp(e.target.checked)}
+          />
 
-          <button
+          <Button
             type="button"
-            className="sd-btn sd-btn--primary"
+            variant="primary"
             disabled={loading}
             data-testid="motion-run-btn"
             onClick={() =>
@@ -207,7 +202,7 @@ export const MotionView: React.FC = () => {
             }
           >
             {loading ? 'Retargeting...' : 'Retarget Motion'}
-          </button>
+          </Button>
         </div>
 
         {error && <div className="lm-status-banner lm-status-banner--error">{error}</div>}

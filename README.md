@@ -67,6 +67,16 @@ e2e/                        Playwright E2E across 5 products × 2 viewports × 2
 
 ## Quickstart
 
+### One-command local demo (zero GPU)
+
+From the repository root, run:
+
+```bash
+./scripts/demo.sh
+```
+
+The script syncs the pinned Python and pnpm dependencies, starts the deterministic mock API and Lumen Studio, and binds both services to loopback. Once dependencies are available in the local caches, the demo runs without GPU access or external services. The first dependency sync may need network access when packages are not cached. Press `Ctrl-C` to stop both processes. The default ports are API `8000` and web `5173`.
+
 ### 1. Python Environment & Backend
 
 ```bash

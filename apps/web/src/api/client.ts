@@ -16,6 +16,28 @@ import type {
 export const API_BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://127.0.0.1:8000';
 
+/**
+ * The embedding application owns OIDC login and refresh. The studio only asks
+ * for an access token at request time; it never persists credentials or knows
+ * a client secret. A BFF can provide the same seam with a short-lived token.
+ */
+export type AccessTokenProvider = () => string | null | Promise<string | null>;
+
+let accessTokenProvider: AccessTokenProvider | null = null;
+
+export function setAccessTokenProvider(provider: AccessTokenProvider | null): void {
+  accessTokenProvider = provider;
+}
+
+async function requestHeaders(headers?: HeadersInit): Promise<Headers> {
+  const result = new Headers(headers);
+  if (!result.has('Authorization') && accessTokenProvider) {
+    const token = await accessTokenProvider();
+    if (token) result.set('Authorization', `Bearer ${token}`);
+  }
+  return result;
+}
+
 export function getWsBaseUrl(apiBase: string = API_BASE_URL): string {
   if (apiBase.startsWith('https://')) {
     return apiBase.replace(/^https:\/\//, 'wss://');
@@ -30,6 +52,22 @@ export function getContactStreamUrl(): string {
   return `${getWsBaseUrl(API_BASE_URL)}/v1/contact/stream`;
 }
 
+export async function createContactStreamUrl(): Promise<string> {
+  const response = await fetch(`${API_BASE_URL}/v1/contact/stream-ticket`, {
+    method: 'POST',
+    headers: await requestHeaders({ Accept: 'application/json' }),
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`HTTP ${response.status} on /v1/contact/stream-ticket: ${text || response.statusText}`);
+  }
+  const { ticket } = (await response.json()) as { ticket?: unknown };
+  if (typeof ticket !== 'string' || !ticket) {
+    throw new Error('Contact stream ticket response is invalid.');
+  }
+  return `${getContactStreamUrl()}?ticket=${encodeURIComponent(ticket)}`;
+}
+
 export function isAbortError(err: unknown): boolean {
   return (
     (err instanceof DOMException || err instanceof Error) &&
@@ -41,12 +79,13 @@ async function requestJson<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
+  const headers = await requestHeaders({
+    'Content-Type': 'application/json',
+    ...(options.headers ?? {}),
+  });
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers ?? {}),
-    },
+    headers,
   });
   if (!response.ok) {
     const text = await response.text().catch(() => '');
@@ -177,12 +216,13 @@ export async function streamShaderRelight(
   callbacks: ShaderStreamCallbacks,
   signal?: AbortSignal,
 ): Promise<void> {
+  const headers = await requestHeaders({
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+  });
   const response = await fetch(`${API_BASE_URL}/v1/shader/relight`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
-    },
+    headers,
     body: JSON.stringify(payload),
     signal,
   });

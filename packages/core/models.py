@@ -126,6 +126,7 @@ class AssetRecord(BaseModel):
     kind: AssetKind
     payload_sha256: SHA256Str
     openusd_uri: str = Field(pattern=r"^usd://\S+$")
+    storage_uri: str | None = None
     c2pa_manifest: C2PAManifest
 
 

@@ -320,18 +320,6 @@
     max-width: 100%;
   }
 
-  .lm-checkbox-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-family: var(--sd-font-label);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--sd-ink);
-    padding: 6px 0;
-    cursor: pointer;
-  }
-
   .lm-kpi-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
@@ -412,14 +400,12 @@
     display: none;
   }
 
-  .lm-tab-strip {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .lm-inspector-tabs {
     background: var(--sd-surface);
     border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius);
     padding: 6px;
+    min-width: 0;
   }
 
   .lm-kv-list {
@@ -517,6 +503,11 @@
     max-height: 180px;
     overflow: auto;
     white-space: pre-wrap;
+  }
+
+  .lm-json-preview:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
   }
 
   .lm-drawer-backdrop {

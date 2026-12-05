@@ -1,0 +1,52 @@
+{
+  "evidence_id": "lumen-tenant-asset-index-local-2026-12-05",
+  "evidence_type": "local_tenant_scoped_asset_index_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Existing dirty feature-branch snapshot preserved in an isolated worktree."
+  },
+  "change": {
+    "files": [
+      "apps/api/main.py",
+      "apps/api/store.py",
+      "packages/storage/interop_repository.py",
+      "tests/unit/test_tenant_asset_index.py",
+      "tests/integration/test_api.py",
+      "tests/integration/test_interop.py",
+      "tests/integration/test_postgres_interop_integration.py",
+      "docs/vision/TENANT-IDENTITY-CONTRACT.md",
+      "docs/vision/ASSET-CAS.md"
+    ],
+    "summary": "Asset metadata now uses a tenant-keyed database index. Startup copies legacy global rows to an inaccessible unassigned scope. The API binds the asset store to LUMEN_ASSET_TENANT_ID and strict credential mode requires that value explicitly."
+  },
+  "verification": {
+    "environment": "CPython 3.12.14; uv sync --locked --all-extras",
+    "command": ".venv/bin/ruff check packages apps tests specs/acceptance && .venv/bin/mypy packages apps && .venv/bin/pytest -q specs/acceptance/test_invariants.py tests/ && git diff --check",
+    "ruff": "passed",
+    "mypy": "passed: 37 source files",
+    "python_suite": "73 passed, 1 skipped",
+    "skipped": "Postgres-backed integration skipped because LUMEN_TEST_POSTGRES_URL is not set.",
+    "diff_check": "passed",
+    "tenant_assertions": [
+      "same digest has independent metadata records in tenant-a and tenant-b",
+      "tenant-c cannot read either tenant's records",
+      "legacy global asset is migrated with tenant_id=unassigned",
+      "legacy record is invisible to regular tenant queries",
+      "unassigned scope cannot be used to create a new asset",
+      "strict credential mode requires an explicit asset tenant scope",
+      "strict credential mode rejects the local-demo tenant"
+    ]
+  },
+  "limitations": [
+    "This is local evidence from a dirty source snapshot, not a clean published commit or hosted CI run.",
+    "The API currently binds one deployment-configured tenant to its service principal; verified OIDC/workload identity membership for multiple tenants is not implemented.",
+    "Product and interop APIs, idempotency records, and evidence lineage still need tenant-aware authorization and indexes.",
+    "A live PostgreSQL migration and private object-store IAM were not exercised."
+  ],
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "tenant_scoped_asset_index_verified_locally;_identity_and_route_scoping_open"
+}

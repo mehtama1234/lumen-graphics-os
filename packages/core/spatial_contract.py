@@ -12,10 +12,11 @@ from typing import Any
 
 import jsonschema
 
-_SCHEMA_PATH = (
-    Path(__file__).resolve().parents[2] / "specs" / "contracts" / "fleet-spatial-v1.schema.json"
-)
-_SCHEMA_DOCUMENT = json.loads(_SCHEMA_PATH.read_text(encoding="utf-8"))
+_CONTRACT_DIR = Path(__file__).resolve().parents[2] / "specs" / "contracts"
+_SCHEMAS = {
+    version: json.loads((_CONTRACT_DIR / f"fleet-spatial-{version}.schema.json").read_text(encoding="utf-8"))
+    for version in ("v1", "v2")
+}
 
 
 class SpatialContractError(ValueError):
@@ -27,21 +28,36 @@ def verify_spatial_contract(bundle: dict[str, Any]) -> None:
     contract = bundle.get("spatial_contract")
     if not isinstance(contract, dict):
         raise SpatialContractError("spatial_contract is required for metric graphics interop")
+    version = contract.get("contract_version")
+    if version not in {"fleet-spatial-v1", "fleet-spatial-v2"}:
+        raise SpatialContractError("unsupported spatial contract version")
+    schema_version = version.rsplit("-", 1)[1]
     try:
         validator = jsonschema.Draft202012Validator(
-            _SCHEMA_DOCUMENT,
+            _SCHEMAS[schema_version],
             format_checker=jsonschema.FormatChecker(),
         )
         validator.validate(contract)
     except jsonschema.ValidationError as exc:
-        raise SpatialContractError(f"fleet-spatial-v1 schema violation: {exc.message}") from exc
-    if contract.get("contract_version") != "fleet-spatial-v1":
-        raise SpatialContractError("unsupported spatial contract version")
+        raise SpatialContractError(f"{version} schema violation: {exc.message}") from exc
     source_sha = contract.get("source_asset_sha256")
-    if source_sha != bundle.get("input_sha256"):
-        raise SpatialContractError(
-            "spatial contract source digest does not match Evidence Bundle input"
-        )
+    if version == "fleet-spatial-v1" and source_sha != bundle.get("input_sha256"):
+        raise SpatialContractError("spatial contract source digest does not match Evidence Bundle input")
+    if version == "fleet-spatial-v2":
+        provenance = contract["pixel_grid_provenance"]
+        if provenance["grid_asset_sha256"] != bundle.get("input_sha256"):
+            raise SpatialContractError("pixel grid asset digest does not match Evidence Bundle input")
+        pixel_transform = provenance["grid_to_capture_pixel"]
+        pixel_matrix = pixel_transform["matrix"]
+        if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) for value in pixel_matrix):
+            raise SpatialContractError("pixel grid transform must contain finite numeric values")
+        pixel_digest = hashlib.sha256(struct.pack("<9d", *pixel_matrix)).hexdigest()
+        if pixel_transform["sha256"] != pixel_digest:
+            raise SpatialContractError("pixel grid transform digest mismatch")
+        if any(abs(a - b) > 1e-9 for a, b in zip(pixel_matrix[6:9], [0.0, 0.0, 1.0], strict=True)):
+            raise SpatialContractError("pixel grid transform must be affine")
+        if abs(pixel_matrix[0] * pixel_matrix[4] - pixel_matrix[1] * pixel_matrix[3]) < 1e-12:
+            raise SpatialContractError("pixel grid transform must be invertible")
     dimensions = contract.get("pixel_dimensions")
     if not (
         isinstance(dimensions, list)

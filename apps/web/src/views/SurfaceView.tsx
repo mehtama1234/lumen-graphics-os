@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Checkbox } from '@mehtama1234/signal-desk-ui';
 import { isAbortError, reconstructSurface } from '../api/client';
 import { GOLDEN_ASSET_FALLBACKS } from '../api/fixtures';
 import type { ProductResponse } from '../api/types';
@@ -239,19 +240,16 @@ export const SurfaceView: React.FC = () => {
             />
           </label>
 
-          <label className="lm-checkbox-row">
-            <input
-              type="checkbox"
-              checked={areaLock}
-              onChange={(e) => setAreaLock(e.target.checked)}
-              data-testid="surface-area-lock-toggle"
-            />
-            Area Lock
-          </label>
+          <Checkbox
+            label="Area Lock"
+            checked={areaLock}
+            onChange={(e) => setAreaLock(e.target.checked)}
+            data-testid="surface-area-lock-toggle"
+          />
 
-          <button
+          <Button
             type="button"
-            className="sd-btn sd-btn--primary"
+            variant="primary"
             disabled={loading}
             data-testid="surface-run-btn"
             onClick={() =>
@@ -262,7 +260,7 @@ export const SurfaceView: React.FC = () => {
             }
           >
             {loading ? 'Reconstructing...' : 'Reconstruct Surface'}
-          </button>
+          </Button>
         </div>
 
         {error && <div className="lm-status-banner lm-status-banner--error">{error}</div>}

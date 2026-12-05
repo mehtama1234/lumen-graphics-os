@@ -3,20 +3,34 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import hmac
 import json
 import os
+import re
+import secrets
 import time
 from collections.abc import AsyncIterator
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import ValidationError
 
+from apps.api.auth import (
+    IdentityAuthenticationError,
+    OidcTenantVerifier,
+    VerifiedPrincipal,
+    create_oidc_verifier_from_env,
+)
 from apps.api.store import ContentAddressedAssetStore
-from packages.core.crypto import compute_params_hash, verify_evidence_bundle
+from packages.core.crypto import (
+    compute_params_hash,
+    verify_canonical_evidence_bundle,
+    verify_evidence_bundle,
+)
 from packages.core.invariants import evaluate_invariant_3
 from packages.core.models import (
     AssetCreateRequest,
@@ -34,6 +48,7 @@ from packages.core.models import (
     TwinRequest,
 )
 from packages.core.spatial_contract import SpatialContractError, verify_spatial_contract
+from packages.observability.tracing import configure_request_tracing
 from packages.orchestrator.dag import DeterministicDagOrchestrator
 from packages.products.contact.pipeline import run_contact_pipeline
 from packages.products.interop import run_sightline_graphics_chain
@@ -42,6 +57,7 @@ from packages.products.research_trace import get_research_trace
 from packages.products.shader.pipeline import run_shader_pipeline
 from packages.products.surface.pipeline import run_surface_pipeline
 from packages.products.twin.pipeline import run_twin_pipeline
+from packages.storage.cas import BlobStore
 from packages.storage.interop_repository import IdempotencyConflict, InteropRepository
 from packages.workers.base import WorkerRequest
 from packages.workers.factory import create_worker
@@ -49,6 +65,7 @@ from packages.workers.factory import create_worker
 API_VERSION = "0.1.0"
 CONTACT_TICK_HZ = 60.0
 CONTACT_TICK_SECONDS = 1.0 / CONTACT_TICK_HZ
+LOCAL_DEMO_INTEROP_TOKEN = "local-fleet-demo-token-change-before-deploy"
 
 
 def _format_sse(event_name: str, payload: dict[str, Any]) -> str:
@@ -59,16 +76,148 @@ def _format_sse(event_name: str, payload: dict[str, Any]) -> str:
 def create_app(
     worker_mode: str | None = None,
     interop_token: str | None = None,
+    interop_principal_id: str | None = None,
     interop_repository: InteropRepository | None = None,
+    asset_blob_store: BlobStore | None = None,
+    asset_tenant_id: str | None = None,
+    oidc_verifier: OidcTenantVerifier | None = None,
 ) -> FastAPI:
     """Create and configure a Lumen Graphics OS FastAPI instance."""
-    worker = create_worker(worker_mode)
     resolved_interop_token = (
         interop_token if interop_token is not None else os.getenv("LUMEN_INTEROP_TOKEN")
     )
+    resolved_interop_principal_id = (
+        interop_principal_id
+        if interop_principal_id is not None
+        else os.getenv("LUMEN_INTEROP_PRINCIPAL_ID", "sightline-graphics-service")
+    ).strip()
+    if not re.fullmatch(r"[a-z][a-z0-9._:-]{0,127}", resolved_interop_principal_id):
+        raise RuntimeError(
+            "LUMEN_INTEROP_PRINCIPAL_ID must be a stable lowercase principal identifier."
+        )
+    resolved_asset_tenant_id = (
+        asset_tenant_id
+        if asset_tenant_id is not None
+        else os.getenv("LUMEN_ASSET_TENANT_ID", "local-demo")
+    ).strip()
+    if not re.fullmatch(r"[a-z][a-z0-9._:-]{0,127}", resolved_asset_tenant_id):
+        raise RuntimeError("LUMEN_ASSET_TENANT_ID must be an assigned stable lowercase tenant ID.")
+    previous_interop_tokens = tuple(
+        token.strip()
+        for token in os.getenv("LUMEN_INTEROP_PREVIOUS_TOKENS", "").split(",")
+        if token.strip()
+    )
+    evidence_read_token = os.getenv("LUMEN_EVIDENCE_READ_TOKEN", "").strip()
+    evidence_read_previous_tokens = tuple(
+        token.strip()
+        for token in os.getenv("LUMEN_EVIDENCE_READ_PREVIOUS_TOKENS", "").split(",")
+        if token.strip()
+    )
+    asset_read_token = os.getenv("LUMEN_ASSET_READ_TOKEN", "").strip()
+    asset_read_previous_tokens = tuple(
+        token.strip()
+        for token in os.getenv("LUMEN_ASSET_READ_PREVIOUS_TOKENS", "").split(",")
+        if token.strip()
+    )
+    asset_write_token = os.getenv("LUMEN_ASSET_WRITE_TOKEN", "").strip()
+    asset_write_previous_tokens = tuple(
+        token.strip()
+        for token in os.getenv("LUMEN_ASSET_WRITE_PREVIOUS_TOKENS", "").split(",")
+        if token.strip()
+    )
+    enforce_scoped_credentials = os.getenv("LUMEN_ENFORCE_SCOPED_CREDENTIALS", "").strip().lower()
+    if enforce_scoped_credentials and enforce_scoped_credentials not in {
+        "1", "true", "yes", "0", "false", "no"
+    }:
+        raise RuntimeError("LUMEN_ENFORCE_SCOPED_CREDENTIALS must be a boolean value when set.")
+    strict_mode = enforce_scoped_credentials in {"1", "true", "yes"}
+    allowed_origins = tuple(
+        origin.strip()
+        for origin in os.getenv("LUMEN_ALLOWED_ORIGINS", "").split(",")
+        if origin.strip()
+    )
+    for origin in allowed_origins:
+        parsed_origin = urlsplit(origin)
+        if (
+            parsed_origin.scheme != "https"
+            or not parsed_origin.netloc
+            or parsed_origin.path
+            or parsed_origin.query
+            or parsed_origin.fragment
+            or parsed_origin.username
+            or parsed_origin.password
+        ):
+            raise RuntimeError("LUMEN_ALLOWED_ORIGINS must contain exact HTTPS origins only.")
+    if strict_mode and not allowed_origins:
+        raise RuntimeError("Strict scoped credential mode requires explicit LUMEN_ALLOWED_ORIGINS.")
+    if strict_mode:
+        if asset_tenant_id is None and not os.getenv("LUMEN_ASSET_TENANT_ID", "").strip():
+            raise RuntimeError(
+                "Strict scoped credential mode requires an explicit LUMEN_ASSET_TENANT_ID."
+            )
+        if resolved_asset_tenant_id == "local-demo":
+            raise RuntimeError(
+                "Strict scoped credential mode cannot use the local-demo asset tenant."
+            )
+        accepted_credentials = {
+            "interop": (resolved_interop_token, *previous_interop_tokens),
+            "evidence_read": (evidence_read_token, *evidence_read_previous_tokens),
+            "asset_read": (asset_read_token, *asset_read_previous_tokens),
+            "asset_write": (asset_write_token, *asset_write_previous_tokens),
+        }
+        used_credentials: set[str] = set()
+        for credentials in accepted_credentials.values():
+            if any(not isinstance(credential, str) or not credential for credential in credentials):
+                raise RuntimeError(
+                    "Strict scoped credential mode requires an active Lumen credential for every capability."
+                )
+            valid_credentials = tuple(
+                credential for credential in credentials if isinstance(credential, str)
+            )
+            if any(
+                len(credential) < 32 or credential.strip() != credential
+                for credential in valid_credentials
+            ):
+                raise RuntimeError(
+                    "Strict scoped credentials must be at least 32 characters and contain no surrounding whitespace."
+                )
+            if LOCAL_DEMO_INTEROP_TOKEN in valid_credentials:
+                raise RuntimeError(
+                    "Strict scoped credential mode cannot use the local demo credential."
+                )
+            if len(set(valid_credentials)) != len(valid_credentials) or used_credentials.intersection(
+                valid_credentials
+            ):
+                raise RuntimeError(
+                    "Strict scoped credential mode requires unique credentials across capabilities and rotations."
+                )
+            used_credentials.update(valid_credentials)
+    resolved_oidc_verifier = oidc_verifier or create_oidc_verifier_from_env()
+    if strict_mode and resolved_oidc_verifier is None:
+        raise RuntimeError(
+            "Strict scoped credential mode requires a configured OIDC tenant identity provider."
+        )
+    worker = create_worker(worker_mode)
+    test_gate_fault = os.getenv("LUMEN_TEST_GATE_FAULT", "").strip().lower()
+    if test_gate_fault:
+        from packages.workers.fault_injection import OneShotGateFaultWorker
+
+        try:
+            worker = OneShotGateFaultWorker(worker, test_gate_fault)
+        except ValueError as exc:
+            raise RuntimeError(f"Invalid LUMEN_TEST_GATE_FAULT configuration: {exc}") from exc
     durable_interop = interop_repository or InteropRepository(os.getenv("LUMEN_DATABASE_URL"))
     orchestrator = DeterministicDagOrchestrator(worker)
-    asset_store = ContentAddressedAssetStore()
+    asset_store = ContentAddressedAssetStore(
+        durable_interop,
+        asset_blob_store,
+        tenant_id=resolved_asset_tenant_id,
+        seed_tenant_id=(
+            None
+            if enforce_scoped_credentials in {"1", "true", "yes"}
+            else resolved_asset_tenant_id
+        ),
+    )
 
     api = FastAPI(
         title="Lumen Graphics OS API",
@@ -81,15 +230,143 @@ def create_app(
 
     api.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        allow_origins=list(allowed_origins),
+        allow_origin_regex=None if strict_mode else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
-    def _lookup_openusd_uri(input_sha256: str) -> str | None:
-        record = asset_store.get_asset(input_sha256)
+    def _lookup_openusd_uri(input_sha256: str, tenant_id: str) -> str | None:
+        record = asset_store.get_asset(input_sha256, tenant_id=tenant_id)
         return record.openusd_uri if record is not None else None
+
+    def _require_service_auth(
+        authorization: str | None,
+        *,
+        capability: str = "interop",
+        oidc_scope: str | None = None,
+        service_allowed: bool = True,
+    ) -> VerifiedPrincipal:
+        scoped_tokens = {
+            "interop": (resolved_interop_token, previous_interop_tokens),
+            "assets": (
+                asset_read_token or evidence_read_token or resolved_interop_token,
+                asset_read_previous_tokens
+                if asset_read_token
+                else evidence_read_previous_tokens
+                if evidence_read_token
+                else previous_interop_tokens,
+            ),
+            "evidence_read": (
+                evidence_read_token or resolved_interop_token,
+                evidence_read_previous_tokens
+                if evidence_read_token
+                else previous_interop_tokens,
+            ),
+            "asset_read": (
+                asset_read_token or evidence_read_token or resolved_interop_token,
+                asset_read_previous_tokens
+                if asset_read_token
+                else evidence_read_previous_tokens
+                if evidence_read_token
+                else previous_interop_tokens,
+            ),
+            "asset_write": (
+                asset_write_token
+                or asset_read_token
+                or evidence_read_token
+                or resolved_interop_token,
+                asset_write_previous_tokens
+                if asset_write_token
+                else asset_read_previous_tokens
+                if asset_read_token
+                else evidence_read_previous_tokens
+                if evidence_read_token
+                else previous_interop_tokens,
+            ),
+        }
+        active_token, previous_tokens = scoped_tokens[capability]
+        scheme, _, supplied_token = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer" or not supplied_token:
+            if not active_token and resolved_oidc_verifier is None:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Service access is disabled until the required Lumen credential is configured.",
+                )
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid service authorization.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if supplied_token.count(".") == 2:
+            if resolved_oidc_verifier is None:
+                raise HTTPException(status_code=503, detail="OIDC identity verification is disabled.")
+            try:
+                principal = resolved_oidc_verifier.verify(supplied_token)
+            except IdentityAuthenticationError as exc:
+                raise HTTPException(
+                    status_code=401,
+                    detail=str(exc),
+                    headers={"WWW-Authenticate": "Bearer"},
+                ) from exc
+            if oidc_scope is not None and oidc_scope not in principal.scopes:
+                raise HTTPException(status_code=403, detail="Identity lacks the required capability.")
+            return principal
+        if not service_allowed:
+            raise HTTPException(status_code=401, detail="A verified OIDC identity is required.")
+        if not active_token:
+            raise HTTPException(
+                status_code=503,
+                detail="Service access is disabled until the required Lumen credential is configured.",
+            )
+        matched = False
+        for accepted_token in (active_token, *previous_tokens):
+            matched = hmac.compare_digest(supplied_token, accepted_token) or matched
+        if scheme.lower() != "bearer" or not matched:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid service authorization.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return VerifiedPrincipal(
+            principal_id=resolved_interop_principal_id,
+            tenant_id=resolved_asset_tenant_id,
+            scopes=frozenset({f"service:{capability}"}),
+        )
+
+    def _product_principal(authorization: str | None) -> VerifiedPrincipal:
+        is_oidc_token = (authorization or "").partition(" ")[2].count(".") == 2
+        if not is_oidc_token and not strict_mode:
+            return VerifiedPrincipal(
+                principal_id="local-demo",
+                tenant_id=resolved_asset_tenant_id,
+                scopes=frozenset({"lumen:products:run"}),
+            )
+        return _require_service_auth(
+            authorization,
+            oidc_scope="lumen:products:run",
+            service_allowed=False,
+        )
+
+    def _asset_principal(
+        authorization: str | None, *, capability: str, oidc_scope: str
+    ) -> VerifiedPrincipal:
+        # Anonymous browser access exists only inside the isolated local-demo tenant.
+        # Explicit credentials and every assigned/strict tenant still go through auth.
+        if (
+            authorization is None
+            and not strict_mode
+            and resolved_asset_tenant_id == "local-demo"
+        ):
+            return VerifiedPrincipal(
+                principal_id="local-demo",
+                tenant_id="local-demo",
+                scopes=frozenset({oidc_scope}),
+            )
+        return _require_service_auth(
+            authorization, capability=capability, oidc_scope=oidc_scope
+        )
 
     @api.get("/v1/health", response_model=HealthResponse)
     def get_health() -> HealthResponse:
@@ -99,16 +376,71 @@ def create_app(
             version=API_VERSION,
         )
 
+    @api.post("/v1/contact/stream-ticket")
+    def issue_contact_stream_ticket(
+        response: Response,
+        authorization: str | None = Header(default=None),
+        origin: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if strict_mode and origin not in allowed_origins:
+            raise HTTPException(status_code=403, detail="Contact stream origin is not allowed.")
+        principal = _product_principal(authorization)
+        ticket = secrets.token_urlsafe(32)
+        expires_at = time.time() + 30.0
+        durable_interop.issue_contact_stream_ticket(
+            hashlib.sha256(ticket.encode("ascii")).hexdigest(),
+            principal.tenant_id,
+            principal.principal_id,
+            expires_at,
+        )
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+        return {"ticket": ticket, "expires_in": 30}
+
     @api.get("/v1/assets", response_model=list[AssetRecord])
-    def list_assets() -> list[AssetRecord]:
-        return asset_store.list_assets()
+    def list_assets(authorization: str | None = Header(default=None)) -> list[AssetRecord]:
+        principal = _asset_principal(
+            authorization, capability="asset_read", oidc_scope="lumen:assets:read"
+        )
+        return asset_store.list_assets(tenant_id=principal.tenant_id)
 
     @api.post("/v1/assets", response_model=AssetRecord, status_code=201)
-    def create_asset(request: AssetCreateRequest) -> AssetRecord:
+    def create_asset(
+        request: AssetCreateRequest,
+        authorization: str | None = Header(default=None),
+    ) -> AssetRecord:
+        principal = _asset_principal(
+            authorization,
+            capability="asset_write",
+            oidc_scope="lumen:assets:write",
+        )
         try:
-            return asset_store.register_asset(request)
+            return asset_store.register_asset(request, tenant_id=principal.tenant_id)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @api.get("/v1/assets/{payload_sha256}/content")
+    def get_asset_content(
+        payload_sha256: str,
+        authorization: str | None = Header(default=None),
+    ) -> Response:
+        principal = _asset_principal(
+            authorization, capability="asset_read", oidc_scope="lumen:assets:read"
+        )
+        try:
+            raw_bytes = asset_store.get_bytes(payload_sha256, tenant_id=principal.tenant_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=502, detail=f"Asset CAS integrity failure: {exc}") from exc
+        if raw_bytes is None:
+            raise HTTPException(status_code=404, detail="Asset content was not found.")
+        return Response(
+            content=raw_bytes,
+            media_type="application/octet-stream",
+            headers={
+                "ETag": f'"sha256-{payload_sha256}"',
+                "Cache-Control": "private, immutable",
+            },
+        )
 
     @api.get("/v1/research/trace/{product}", response_model=ResearchTraceResponse)
     def research_trace(product: str) -> ResearchTraceResponse:
@@ -122,11 +454,15 @@ def create_app(
         response_model=ProductResponse,
         response_model_exclude_none=True,
     )
-    def reconstruct_surface(request: SurfaceRequest) -> ProductResponse:
+    def reconstruct_surface(
+        request: SurfaceRequest,
+        authorization: str | None = Header(default=None),
+    ) -> ProductResponse:
+        principal = _product_principal(authorization)
         return run_surface_pipeline(
             request,
             orchestrator,
-            openusd_uri=_lookup_openusd_uri(request.input_sha256),
+            openusd_uri=_lookup_openusd_uri(request.input_sha256, principal.tenant_id),
         )
 
     @api.post(
@@ -134,11 +470,15 @@ def create_app(
         response_model=ProductResponse,
         response_model_exclude_none=True,
     )
-    def simulate_contact(request: ContactRequest) -> ProductResponse:
+    def simulate_contact(
+        request: ContactRequest,
+        authorization: str | None = Header(default=None),
+    ) -> ProductResponse:
+        principal = _product_principal(authorization)
         return run_contact_pipeline(
             request,
             orchestrator,
-            openusd_uri=_lookup_openusd_uri(request.input_sha256),
+            openusd_uri=_lookup_openusd_uri(request.input_sha256, principal.tenant_id),
         )
 
     @api.post(
@@ -146,17 +486,25 @@ def create_app(
         response_model=ProductResponse,
         response_model_exclude_none=True,
     )
-    def evaluate_shader(request: ShaderRequest) -> ProductResponse:
+    def evaluate_shader(
+        request: ShaderRequest,
+        authorization: str | None = Header(default=None),
+    ) -> ProductResponse:
+        principal = _product_principal(authorization)
         return run_shader_pipeline(
             request,
             orchestrator,
-            openusd_uri=_lookup_openusd_uri(request.input_sha256),
+            openusd_uri=_lookup_openusd_uri(request.input_sha256, principal.tenant_id),
         )
 
     @api.post("/v1/shader/relight")
-    async def relight_shader_stream(request: ShaderRequest) -> StreamingResponse:
+    async def relight_shader_stream(
+        request: ShaderRequest,
+        authorization: str | None = Header(default=None),
+    ) -> StreamingResponse:
+        principal = _product_principal(authorization)
         total_passes = 4
-        openusd_uri = _lookup_openusd_uri(request.input_sha256)
+        openusd_uri = _lookup_openusd_uri(request.input_sha256, principal.tenant_id)
 
         async def _event_generator() -> AsyncIterator[str]:
             for pass_index in range(1, total_passes + 1):
@@ -206,11 +554,15 @@ def create_app(
         response_model=ProductResponse,
         response_model_exclude_none=True,
     )
-    def retarget_motion(request: MotionRequest) -> ProductResponse:
+    def retarget_motion(
+        request: MotionRequest,
+        authorization: str | None = Header(default=None),
+    ) -> ProductResponse:
+        principal = _product_principal(authorization)
         return run_motion_pipeline(
             request,
             orchestrator,
-            openusd_uri=_lookup_openusd_uri(request.input_sha256),
+            openusd_uri=_lookup_openusd_uri(request.input_sha256, principal.tenant_id),
         )
 
     @api.post(
@@ -218,11 +570,15 @@ def create_app(
         response_model=ProductResponse,
         response_model_exclude_none=True,
     )
-    def verify_twin(request: TwinRequest) -> ProductResponse:
+    def verify_twin(
+        request: TwinRequest,
+        authorization: str | None = Header(default=None),
+    ) -> ProductResponse:
+        principal = _product_principal(authorization)
         return run_twin_pipeline(
             request,
             orchestrator,
-            openusd_uri=_lookup_openusd_uri(request.input_sha256),
+            openusd_uri=_lookup_openusd_uri(request.input_sha256, principal.tenant_id),
         )
 
     @api.post("/v1/interop/sightline-graphics-chain")
@@ -232,14 +588,11 @@ def create_app(
         idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ) -> dict[str, Any]:
         """Accept a canonical Sightline Spatial bundle and return a linked Lumen chain."""
-        if not resolved_interop_token:
-            raise HTTPException(
-                status_code=503,
-                detail="Sightline interop is disabled until LUMEN_INTEROP_TOKEN is configured.",
-            )
-        expected = f"Bearer {resolved_interop_token}"
-        if authorization is None or not hmac.compare_digest(authorization, expected):
-            raise HTTPException(status_code=401, detail="Invalid service authorization.")
+        principal = _require_service_auth(
+            authorization,
+            capability="interop",
+            oidc_scope="lumen:interop:run",
+        )
         if idempotency_key is None or not 8 <= len(idempotency_key) <= 128:
             raise HTTPException(
                 status_code=400, detail="A valid Idempotency-Key header is required."
@@ -247,6 +600,14 @@ def create_app(
         source_valid, source_errors = verify_evidence_bundle(request.sightline_bundle)
         if not source_valid:
             raise HTTPException(status_code=422, detail={"invalid_sightline_bundle": source_errors})
+        canonical_valid, canonical_errors = verify_canonical_evidence_bundle(
+            request.sightline_bundle
+        )
+        if not canonical_valid:
+            raise HTTPException(
+                status_code=422,
+                detail={"invalid_canonical_sightline_bundle": canonical_errors},
+            )
         try:
             verify_spatial_contract(request.sightline_bundle)
         except SpatialContractError as exc:
@@ -261,7 +622,12 @@ def create_app(
             }
         )
         try:
-            replay = durable_interop.get_response(idempotency_key, request_sha256)
+            replay = durable_interop.get_response(
+                idempotency_key,
+                request_sha256,
+                tenant_id=principal.tenant_id,
+                caller_principal_id=principal.principal_id,
+            )
         except IdempotencyConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         if replay is not None:
@@ -269,7 +635,14 @@ def create_app(
         result = run_sightline_graphics_chain(request, orchestrator)
         bundles = [step["evidence_bundle"] for step in result["steps"]]
         try:
-            return durable_interop.save_chain(idempotency_key, request_sha256, result, bundles)
+            return durable_interop.save_chain(
+                idempotency_key,
+                request_sha256,
+                result,
+                [request.sightline_bundle, *bundles],
+                tenant_id=principal.tenant_id,
+                caller_principal_id=principal.principal_id,
+            )
         except IdempotencyConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -279,24 +652,41 @@ def create_app(
         authorization: str | None = Header(default=None),
     ) -> dict[str, Any]:
         """Retrieve an immutable Evidence Bundle by its content digest."""
-        if not resolved_interop_token:
+        principal = _require_service_auth(
+            authorization,
+            capability="evidence_read",
+            oidc_scope="lumen:evidence:read",
+        )
+        lineage = durable_interop.get_verified_bundle_lineage(
+            bundle_sha256, tenant_id=principal.tenant_id
+        )
+        if lineage is None:
+            if durable_interop.get_bundle(
+                bundle_sha256, tenant_id=principal.tenant_id
+            ) is None:
+                raise HTTPException(status_code=404, detail="Evidence Bundle not found.")
             raise HTTPException(
-                status_code=503,
-                detail="Sightline interop is disabled until LUMEN_INTEROP_TOKEN is configured.",
+                status_code=500,
+                detail="Stored Evidence Bundle or its parent lineage failed verification.",
             )
-        expected = f"Bearer {resolved_interop_token}"
-        if authorization is None or not hmac.compare_digest(authorization, expected):
-            raise HTTPException(status_code=401, detail="Invalid service authorization.")
-        bundle = durable_interop.get_bundle(bundle_sha256)
-        if bundle is None:
+        if not lineage:
             raise HTTPException(status_code=404, detail="Evidence Bundle not found.")
-        valid, errors = verify_evidence_bundle(bundle)
-        if not valid:
-            raise HTTPException(status_code=500, detail={"stored_bundle_integrity_error": errors})
-        return bundle
+        return lineage[-1]
 
     @api.websocket("/v1/contact/stream")
     async def contact_stream(websocket: WebSocket) -> None:
+        origin = websocket.headers.get("origin")
+        if strict_mode and origin not in allowed_origins:
+            await websocket.close(code=4403)
+            return
+        ticket = websocket.query_params.get("ticket", "")
+        principal = durable_interop.consume_contact_stream_ticket(
+            hashlib.sha256(ticket.encode("utf-8")).hexdigest(),
+            now=time.time(),
+        ) if ticket else None
+        if principal is None:
+            await websocket.close(code=4401)
+            return
         await websocket.accept()
 
         use_ipc_barrier = True
@@ -420,6 +810,9 @@ def create_app(
         except WebSocketDisconnect:
             return
 
+    shutdown_tracing = configure_request_tracing(api, "lumen-graphics-os")
+    if shutdown_tracing is not None:
+        api.router.on_shutdown.append(shutdown_tracing)
     return api
 
 

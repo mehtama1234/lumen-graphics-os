@@ -3,12 +3,10 @@
 ## 1. Stack & Workspace Constraints
 
 - **Framework:** React 19, TypeScript 5.8, Vite 6, React Router 7, TanStack Query 5, Zustand 5.
-- **Offline CI Design-System Parity:** Because `@mehtama1234/signal-desk-ui` is published to private GitHub Packages and unavailable on public npm, `apps/web` vendors the exact Signal Desk UI token palette and cascade layer architecture locally, matching `sightline-vision-os`:
-  ```css
-  @layer sd.tokens, sd.components, sd.boards;
-  ```
-- **Strict Zero-Hex Isolation (Invariant 6):**
-  - `apps/web/src/styles/tokens.css` (`@layer sd.tokens`): the **sole** file permitted to declare hex color literals, defining light (`:root, [data-theme="research-light"], [data-theme="light"]`) and dark (`[data-theme="research-dark"], [data-theme="dark"]`) `--sd-*` semantic tokens.
+- **Signal Desk UI:** `apps/web` pins an immutable Git commit of `@mehtama1234/signal-desk-ui`, loads its public `css/core.css` and `css/vision.css` entries, and uses the shared `Button` component for product actions and shell controls. The app does not copy the kit's token stylesheet. Its remaining `.sd-*` CSS helpers are under migration and must be removed when the matching public primitive is adopted and parity is checked.
+- **Vision component boundary:** the current `./vision` React widgets model Sightline splats, coordinate claims, reflex telemetry, and CVPR provenance. Lumen currently has no graphics widget with matching semantics; its contact, relighting, and geometry views remain product-specific while a separate `./graphics` proposal awaits design-canvas review.
+- **Strict Zero-Hex Isolation (Invariant 6):** the upstream Signal Desk token entry is the canonical color source. The Lumen app contains no local color literals; its `components.css` stays in `@layer sd.components`, its `app.css` stays in `@layer sd.boards`, and all `.ts` / `.tsx` files contain no hardcoded hex colors.
+  - Signal Desk's `css/core.css` and `css/vision.css` provide shared tokens and component layers, including light (`research-light`) and dark (`research-dark`) themes.
   - `apps/web/src/styles/components.css` (`@layer sd.components`): reusable Signal Desk UI primitives — **0 hardcoded hex colors**.
   - `apps/web/src/styles/app.css` (`@layer sd.boards`): 3-pane Lumen Studio layout & product boards — **0 hardcoded hex colors**.
   - All `.ts` / `.tsx` files: **0 hardcoded hex colors**. Canvas and SVG visualizers read live computed theme colors via `getComputedStyle(document.documentElement).getPropertyValue('--sd-...')` and redraw on theme toggle.
@@ -28,3 +26,9 @@
 - `VITE_API_BASE_URL` defaults to `http://127.0.0.1:8000`; WebSocket URL derives automatically (`ws://` / `wss://`).
 - `POST /v1/shader/relight` SSE stream parsed via `fetch()` + `ReadableStream` + `TextDecoder` (supporting live progress scrubbers and clean `AbortController` teardown on unmount).
 - `WS /v1/contact/stream` drives a 60 Hz Canvas oscilloscope with real-time IPC barrier toggle and stiffness controls.
+
+## 4. Shared Controls and Size Budgets
+
+- Shell and product-action buttons use the public Signal Desk `Button` from the core entry. Local `.sd-btn` rules and the unconsumed copied token stylesheet were removed.
+- `apps/web/size-budget.json` caps initial JavaScript at 150 kB gzip and initial CSS at 48 kB gzip. `pnpm size` measures built HTML entry assets and fails when either cap is exceeded; CI runs this budget check after the production build.
+- At the 2026-12-03 UI migration checkpoint, the build measured 133.66 kB initial JavaScript gzip and 41.35 kB initial CSS gzip. The remaining local cards, badges, pills, form controls, and inspector stay app-specific until a semantically matching core component is wired and checked.

@@ -1,0 +1,33 @@
+{
+  "evidence_id": "lumen-locked-ci-install-local-2026-12-05",
+  "evidence_type": "reproducible_ci_dependency_install_and_typecheck",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Isolated dirty feature-branch snapshot; changes are uncommitted and unpublished."
+  },
+  "change": {
+    "files": [".github/workflows/ci.yml", "apps/api/auth.py"],
+    "summary": "CI now syncs Python from uv.lock with --locked --all-extras, runs every backend check through uv run --locked, uses frozen pnpm installs and pnpm-exec Playwright. Adds a structural JWKS client protocol so typed test doubles and production PyJWT client share the auth seam without mypy suppressions."
+  },
+  "verification": {
+    "python_sync": "uv sync --locked --all-extras passed; 65 packages checked",
+    "node_sync": "pnpm install --frozen-lockfile passed; workspace lock is current",
+    "backend_suite": "uv run --locked pytest -q specs/acceptance/test_invariants.py tests/ => 87 passed, 1 skipped",
+    "ruff": "uv run --locked ruff check packages apps specs/acceptance tests => passed",
+    "mypy": "uv run --locked mypy --explicit-package-bases packages apps specs/acceptance tests => passed; 49 source files",
+    "local_e2e": "pnpm build && pnpm test:e2e => 12 passed",
+    "yaml": "CI workflow parsed as YAML",
+    "diff_check": "git diff --check passed"
+  },
+  "limits": [
+    "GitHub-hosted workflow was not run; no clean published commit exists yet.",
+    "Local Postgres integration was skipped because LUMEN_TEST_POSTGRES_URL was unset; CI config starts a Postgres 16 service and requires the URL.",
+    "Both Lumen and Sightline hosted frontend workflows require the SIGNAL_DESK_READ_TOKEN secret to fetch their pinned private shared UI dependency; this is an external repository secret dependency."
+  ],
+  "release_gate": "reproducible_clean_clone_ci",
+  "release_status": "locked_installs_and_local_ci_commands_passed;hosted_workflow_and_postgres_pending"
+}

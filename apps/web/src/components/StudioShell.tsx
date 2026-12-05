@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Button } from '@mehtama1234/signal-desk-ui';
 import {
   createAsset,
   fetchAssets,
@@ -150,20 +151,20 @@ export const StudioShell: React.FC = () => {
             Gate: {activeGateStatus}
           </span>
 
-          <button
+          <Button
             type="button"
-            className="sd-btn lm-mobile-only"
+            variant="secondary"
+            className="lm-mobile-only"
             onClick={() => setInspectorOpen(!inspectorOpen)}
             aria-expanded={inspectorOpen}
-            aria-label="Toggle Provenance Inspector"
             data-testid="mobile-inspector-toggle"
           >
             {inspectorOpen ? 'Close Inspector' : 'Inspector'}
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
-            className="sd-btn"
+            variant="secondary"
             onClick={toggleTheme}
             aria-label={
               theme === 'research-light'
@@ -173,7 +174,7 @@ export const StudioShell: React.FC = () => {
             data-testid="theme-toggle"
           >
             {theme === 'research-light' ? 'Dark Theme' : 'Light Theme'}
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -202,15 +203,16 @@ export const StudioShell: React.FC = () => {
           <div className="sd-card lm-asset-queue-desktop">
             <div className="lm-asset-header">
               <span className="sd-eyebrow">Asset Queue</span>
-              <button
+              <Button
                 type="button"
-                className="sd-btn sd-btn--sm"
+                variant="secondary"
+                size="sm"
                 onClick={() => pinAssetMutation.mutate()}
                 disabled={pinAssetMutation.isPending}
                 data-testid="pin-asset-btn"
               >
                 {pinAssetMutation.isPending ? 'Pinning...' : '+ Pin Asset'}
-              </button>
+              </Button>
             </div>
             <ul className="lm-asset-list" data-testid="asset-queue">
               {assets.map((asset) => {

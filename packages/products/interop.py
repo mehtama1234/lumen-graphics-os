@@ -15,6 +15,7 @@ from packages.core.models import (
     SurfaceRequest,
     TwinRequest,
 )
+from packages.observability.tracing import pipeline_stage_span, set_pipeline_gate_outcome
 from packages.orchestrator.dag import DeterministicDagOrchestrator
 from packages.products.contact.pipeline import run_contact_pipeline
 from packages.products.motion.pipeline import run_motion_pipeline
@@ -47,31 +48,41 @@ def run_sightline_graphics_chain(
 
     source_sha = str(parent["bundle_sha256"])
     asset_sha = str(parent["input_sha256"])
-    surface = run_surface_pipeline(
-        SurfaceRequest(input_sha256=asset_sha, views=request.views), orchestrator
-    )
+    with pipeline_stage_span("surface"):
+        surface = run_surface_pipeline(
+            SurfaceRequest(input_sha256=asset_sha, views=request.views), orchestrator
+        )
+        set_pipeline_gate_outcome(surface.evidence_bundle.gate_status)
     surface_bundle = _child_bundle(surface.evidence_bundle.model_dump(mode="json"), source_sha)
 
-    contact = run_contact_pipeline(ContactRequest(input_sha256=asset_sha), orchestrator)
+    with pipeline_stage_span("contact"):
+        contact = run_contact_pipeline(ContactRequest(input_sha256=asset_sha), orchestrator)
+        set_pipeline_gate_outcome(contact.evidence_bundle.gate_status)
     contact_bundle = _child_bundle(
         contact.evidence_bundle.model_dump(mode="json"), surface_bundle["bundle_sha256"]
     )
 
-    shader = run_shader_pipeline(
-        ShaderRequest(input_sha256=asset_sha, spp=request.shader_spp), orchestrator
-    )
+    with pipeline_stage_span("shader"):
+        shader = run_shader_pipeline(
+            ShaderRequest(input_sha256=asset_sha, spp=request.shader_spp), orchestrator
+        )
+        set_pipeline_gate_outcome(shader.evidence_bundle.gate_status)
     shader_bundle = _child_bundle(
         shader.evidence_bundle.model_dump(mode="json"), contact_bundle["bundle_sha256"]
     )
 
-    motion = run_motion_pipeline(MotionRequest(input_sha256=asset_sha), orchestrator)
+    with pipeline_stage_span("motion"):
+        motion = run_motion_pipeline(MotionRequest(input_sha256=asset_sha), orchestrator)
+        set_pipeline_gate_outcome(motion.evidence_bundle.gate_status)
     motion_bundle = _child_bundle(
         motion.evidence_bundle.model_dump(mode="json"), shader_bundle["bundle_sha256"]
     )
 
-    twin = run_twin_pipeline(
-        TwinRequest(input_sha256=asset_sha, sightline_bundle_sha256=source_sha), orchestrator
-    )
+    with pipeline_stage_span("twin"):
+        twin = run_twin_pipeline(
+            TwinRequest(input_sha256=asset_sha, sightline_bundle_sha256=source_sha), orchestrator
+        )
+        set_pipeline_gate_outcome(twin.evidence_bundle.gate_status)
     twin_bundle = _child_bundle(
         twin.evidence_bundle.model_dump(mode="json"), motion_bundle["bundle_sha256"]
     )

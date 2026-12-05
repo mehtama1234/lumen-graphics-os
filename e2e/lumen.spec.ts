@@ -206,6 +206,7 @@ test.describe('Tier 2 — Mobile Inspector Drawer (390x844)', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/surface', { waitUntil: 'load' });
     await expect(page.getByTestId('surface-view')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Area Lock' })).toBeAttached();
 
     const toggle = page.getByTestId('mobile-inspector-toggle');
     await expect(toggle).toBeVisible();
@@ -216,6 +217,16 @@ test.describe('Tier 2 — Mobile Inspector Drawer (390x844)', () => {
     await expect(page.getByTestId('c2pa-badge')).toBeVisible();
     await expect(page.getByTestId('bundle-sha256')).toHaveText(SHA256_REGEX);
     await expect(page.getByTestId('why-ladder-list').locator('li')).toHaveCount(5);
+
+    const inspectorTabs = drawer.getByRole('tab');
+    await expect(inspectorTabs).toHaveCount(3);
+    await inspectorTabs.nth(0).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(inspectorTabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('gate-scorecard')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(inspectorTabs.nth(2)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('research-receipt-card')).toBeVisible();
 
     const closeBtn = page.getByTestId('inspector-close-btn');
     await expect(closeBtn).toBeVisible();
@@ -290,6 +301,7 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
 
     await expect(page.getByTestId('contact-ws-status')).toContainText(WS_CONNECTED_REGEX);
     await expect(page.getByTestId('gate-status-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('contact-barrier-toggle')).toHaveAttribute('role', 'switch');
 
     await setToggleState(page.getByTestId('contact-barrier-toggle'), false);
     await expect(page.getByTestId('gate-status-pill')).toContainText(NON_PASS_GATE_REGEX);
@@ -359,6 +371,9 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/twin', { waitUntil: 'load' });
     await expect(page.getByTestId('twin-view')).toBeVisible();
+
+    await page.getByLabel('Color Profile').selectOption('Rec2020');
+    await page.getByLabel('USD Layer Override').fill('/World/Materials/Override');
 
     await setToggleState(page.getByTestId('twin-foveated-toggle'), true);
     await page.getByTestId('twin-run-btn').click();
