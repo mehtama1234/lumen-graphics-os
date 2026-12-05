@@ -5,22 +5,22 @@
   "source": {
     "repository": "mehtama1234/lumen-graphics-os",
     "branch": "codex/lumen-tenant-scoped",
-    "head_commit": "1f82c237eb61611bc26846e27543ff32362603b1",
+    "head_commit": "2a093cc58517bae84c970c494efb3ad93b4292dc",
     "working_tree_dirty": false,
     "clone_depth": 1
   },
   "verification": {
     "environment": "CPython 3.12.14",
     "commands": [
-      "git clone --quiet --depth 1 --single-branch --branch codex/lumen-tenant-scoped https://github.com/mehtama1234/lumen-graphics-os.git /dev/shm/lumen-oidc-clean-clone",
+      "git clone --quiet --depth 1 --single-branch --branch codex/lumen-tenant-scoped https://github.com/mehtama1234/lumen-graphics-os.git /dev/shm/lumen-current-clean-clone",
       "uv sync --locked --all-extras",
-      "uv run pytest specs/acceptance/test_invariants.py tests/ -q",
+      "LUMEN_TEST_POSTGRES_URL=postgresql://postgres:lumen-test-password@127.0.0.1:32798/postgres uv run pytest specs/acceptance/test_invariants.py tests/ -q",
       "uv run ruff check packages apps specs/acceptance tests",
       "uv run mypy --explicit-package-bases packages apps specs/acceptance tests",
       "git diff --check"
     ],
-    "python_suite": "93 passed, 1 skipped",
-    "skip_reason": "LUMEN_TEST_POSTGRES_URL is unset; the opt-in Postgres interop test was skipped.",
+    "python_suite": "95 passed, no skipped tests",
+    "postgres": "PostgreSQL 16.16; disposable service container and isolated test schema",
     "ruff": "passed",
     "mypy": "passed: 51 source files",
     "csg_openapi_parity": "The full test suite includes assertions that the procedural CSG operation is documented, requires LumenOidcBearerAuth, and references the request/response schemas.",
@@ -29,19 +29,19 @@
     "oidc_interop_isolation": "signed tenant A cannot read tenant B evidence; same idempotency key isolates by verified tenant; spoofed X-Tenant-Id is ignored"
   },
   "hosted_ci_cross_check": {
-    "run_id": 47568427998,
-    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47568427998",
-    "source_commit": "fe729b90a5510ba8fb9c7e0567a931f8bb72ef76",
-    "tested_commit_contains_clean_clone_source": "1f82c237eb61611bc26846e27543ff32362603b1",
-    "acceptance_invariants": "passed",
-    "backend_tests": "81 passed, including PostgreSQL interop integration and OIDC cross-tenant API regression",
+    "run_id": 47569601922,
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47569601922",
+    "source_commit": "93ed13644ad72c2f4e5af8c1c922093210db83de",
+    "tested_commit_contains_clean_clone_source": "2a093cc58517bae84c970c494efb3ad93b4292dc",
+    "acceptance_invariants": "13 passed",
+    "backend_tests": "82 passed, including PostgreSQL interop integration and PostgreSQL OIDC cross-tenant API regression",
     "ruff": "passed",
     "mypy": "passed",
     "frontend": "stopped before dependency installation and tests because SIGNAL_DESK_READ_TOKEN is unavailable"
   },
   "coverage": [
     "anonymous procedural CSG is rejected in strict mode",
-    "OIDC interop evidence reads and idempotency replays are isolated by signed tenant membership",
+    "OIDC interop evidence reads and idempotency replays are isolated by signed tenant membership on PostgreSQL 16.16",
     "an OIDC principal missing lumen:products:run is rejected",
     "an authorized tenant with lumen:products:run reaches the existing CSG gate",
     "production runtime enables strict credentials by default",
