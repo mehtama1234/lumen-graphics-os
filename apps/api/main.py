@@ -56,6 +56,10 @@ from packages.products.motion.pipeline import run_motion_pipeline
 from packages.products.research_trace import get_research_trace
 from packages.products.shader.pipeline import run_shader_pipeline
 from packages.products.surface.pipeline import run_surface_pipeline
+from packages.products.surface.procedural_csg import (
+    ProceduralCsgRequest,
+    evaluate_procedural_csg,
+)
 from packages.products.twin.pipeline import run_twin_pipeline
 from packages.storage.cas import BlobStore
 from packages.storage.interop_repository import IdempotencyConflict, InteropRepository
@@ -672,6 +676,9 @@ def create_app(
         if not lineage:
             raise HTTPException(status_code=404, detail="Evidence Bundle not found.")
         return lineage[-1]
+    @api.post("/v1/surface/procedural-csg")
+    def surface_procedural_csg(request: ProceduralCsgRequest) -> dict[str, Any]:
+        return evaluate_procedural_csg(request)
 
     @api.websocket("/v1/contact/stream")
     async def contact_stream(websocket: WebSocket) -> None:
