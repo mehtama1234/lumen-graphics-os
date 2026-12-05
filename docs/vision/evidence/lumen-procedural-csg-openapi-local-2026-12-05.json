@@ -32,11 +32,27 @@
     "contract": "OpenAPI YAML parsed and the procedural CSG operation/security/schema assertions passed.",
     "diff_check": "passed"
   },
+  "hosted_ci": {
+    "run_id": 47567206665,
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47567206665",
+    "pr_head_commit": "c4b71b3b8dd0de02f037732348518b048a50644f",
+    "checked_merge_commit": "5f99fd4ed9260c9d02216d98e586a1bda2e37620",
+    "commands": [
+      "uv run --locked pytest specs/acceptance/test_invariants.py -v",
+      "uv run --locked pytest tests/ -v",
+      "uv run --locked ruff check packages apps specs/acceptance tests",
+      "uv run --locked mypy --explicit-package-bases packages apps specs/acceptance tests"
+    ],
+    "acceptance_invariants": "13 passed",
+    "backend_tests": "79 passed, including PostgreSQL interop integration",
+    "ruff": "passed",
+    "mypy": "passed: 51 source files",
+    "frontend": "blocked at Configure read access to the pinned Signal Desk package; downstream install, typecheck, build, and Playwright steps skipped because SIGNAL_DESK_READ_TOKEN is unset"
+  },
   "limitations": [
-    "Hosted CI for this contract update has not yet completed.",
-    "The local PostgreSQL test was skipped; the hosted backend job for the preceding production-auth implementation passed PostgreSQL integration.",
+    "The local PostgreSQL test was skipped because no local endpoint was configured; hosted CI passed PostgreSQL integration for the PR commit containing this contract.",
     "This contract does not configure a live OIDC provider or deployment identity policy."
   ],
   "release_gate": "tenant_safe_boundaries",
-  "release_status": "local_contract_parity_verified_hosted_contract_run_pending"
+  "release_status": "local_and_hosted_backend_contract_parity_verified_frontend_identity_provider_and_deployment_open"
 }
