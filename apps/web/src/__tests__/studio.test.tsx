@@ -192,6 +192,9 @@ describe('Lumen Studio Shell & Provenance Inspector', () => {
     const bundlePreview = screen.getByLabelText('Evidence Bundle JSON');
     expect(bundlePreview.tagName).toBe('PRE');
     expect(bundlePreview).toHaveAttribute('tabindex', '0');
+    expect(bundlePreview.textContent).toBe(JSON.stringify(SAMPLE_BUNDLE, null, 2));
+    expect(bundlePreview).toHaveTextContent('"siggraph_trace"');
+    expect(bundlePreview).toHaveTextContent('"openusd_uri"');
   });
 
   it('uses the shared Inspector Tabs keyboard behavior and labelled tab panel', () => {
