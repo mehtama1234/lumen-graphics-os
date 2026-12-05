@@ -1,0 +1,40 @@
+{
+  "evidence_id": "lumen-oidc-interop-postgres-local-2026-12-05",
+  "evidence_type": "postgres_oidc_interop_tenant_isolation_api_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "93ed13644ad72c2f4e5af8c1c922093210db83de",
+    "working_tree_dirty": false,
+    "snapshot_basis": "Published test implementation commit; this evidence record and contract link are added in the following commit."
+  },
+  "change": {
+    "files": [
+      "tests/integration/test_postgres_interop_integration.py"
+    ],
+    "summary": "Adds an opt-in real-PostgreSQL API regression using signed OIDC identities for two tenants against one isolated database schema. It proves tenant claims scope chain writes and evidence reads, same idempotency keys remain independent, same-tenant replay is stable, and a spoofed X-Tenant-Id header cannot change the authenticated tenant."
+  },
+  "verification": {
+    "environment": "CPython 3.12.14; disposable PostgreSQL 16.16 container; locked Lumen dependencies",
+    "commands": [
+      "LUMEN_TEST_POSTGRES_URL=postgresql://postgres:lumen-test-password@127.0.0.1:32797/postgres uv run pytest tests/integration/test_postgres_interop_integration.py::test_postgres_oidc_interop_evidence_and_replay_are_tenant_scoped -q",
+      "LUMEN_TEST_POSTGRES_URL=postgresql://postgres:lumen-test-password@127.0.0.1:32797/postgres uv run pytest specs/acceptance/test_invariants.py tests/ -q",
+      "uv run ruff check packages apps specs/acceptance tests",
+      "uv run mypy --explicit-package-bases packages apps specs/acceptance tests",
+      "git diff --check"
+    ],
+    "focused_test": "passed",
+    "python_suite": "95 passed, no skipped tests",
+    "ruff": "passed",
+    "mypy": "passed: 51 source files",
+    "diff_check": "passed",
+    "database_isolation": "The fixture created and dropped a unique PostgreSQL schema for the test; the disposable PostgreSQL container was removed afterward."
+  },
+  "limitations": [
+    "Hosted CI has not yet completed for this new test commit.",
+    "The OIDC signature is verified against a generated local RSA key and fake JWKS client; live issuer and authoritative tenant membership are separate deployment gates."
+  ],
+  "release_gate": "tenant_safe_boundaries_and_interoperability",
+  "release_status": "postgres_oidc_interop_tenant_isolation_verified_locally_hosted_run_pending"
+}

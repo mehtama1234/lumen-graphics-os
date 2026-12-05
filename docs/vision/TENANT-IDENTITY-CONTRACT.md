@@ -47,7 +47,7 @@ The current published clean-clone backend verification and hosted Postgres CI re
 4. Duplicate bytes across tenants do not expose cross-tenant existence or metadata.
 5. Interop idempotency replay and bundle lineage are scoped by verified OIDC or service tenant; [OIDC cross-tenant API evidence](evidence/lumen-oidc-interop-tenant-isolation-local-2026-12-05.json) covers same-key replay isolation, evidence read denial, and tenant-claim precedence over a spoofed header.
 6. Migration tests prove legacy rows are invisible until explicitly assigned and that rollback/recovery preserves this behavior.
-7. CI includes the cross-tenant matrix against the same PostgreSQL and object-store adapters used by the service.
+7. CI runs the cross-tenant OIDC API matrix against PostgreSQL; [local PostgreSQL evidence](evidence/lumen-oidc-interop-postgres-local-2026-12-05.json) records real-adapter verification of tenant-owned bundle writes/reads and replay isolation. Live object-store IAM policy and cloud deployment evidence remain required.
 8. Runtime HTTP path/method inventory matches OpenAPI, every route with an Authorization parameter documents a security requirement, and the public-operation allowlist stays explicit; see [route perimeter evidence](evidence/lumen-openapi-route-perimeter-local-2026-12-05.json).
 
 ## Decisions still requiring deployment input
