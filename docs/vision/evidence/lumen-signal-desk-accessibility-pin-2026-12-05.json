@@ -40,6 +40,13 @@
     "git_diff_check": "passed",
     "source_tree_after_code_commit": "clean"
   },
+  "hosted_ci": {
+    "run_id": "47575257770",
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47575257770",
+    "source_commit": "1d5ce90fbdc9aea8ba3eb86770a3e045baa5d606",
+    "backend_job": "passed",
+    "frontend_job": "stopped at Configure read access to the pinned Signal Desk package because SIGNAL_DESK_READ_TOKEN is unavailable; frontend dependency installation and tests did not run"
+  },
   "limitations": [
     "Hosted Lumen frontend CI still needs SIGNAL_DESK_READ_TOKEN to fetch the private source repository; the local Git URL rewrite does not bypass or alter the CI guard.",
     "This environment used pnpm 11.25.0; repository and hosted CI pin pnpm 12.21.0.",
