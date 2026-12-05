@@ -5,47 +5,50 @@
   "source": {
     "repository": "mehtama1234/lumen-graphics-os",
     "branch": "codex/lumen-tenant-scoped",
-    "head_commit": "238a07130b5581ed0e96779c99db25493bc5a2c3",
+    "head_commit": "1f82c237eb61611bc26846e27543ff32362603b1",
     "working_tree_dirty": false,
     "clone_depth": 1
   },
   "verification": {
     "environment": "CPython 3.12.14",
     "commands": [
-      "git clone --quiet --depth 1 --single-branch --branch codex/lumen-tenant-scoped https://github.com/mehtama1234/lumen-graphics-os.git /dev/shm/lumen-published-clean-clone",
+      "git clone --quiet --depth 1 --single-branch --branch codex/lumen-tenant-scoped https://github.com/mehtama1234/lumen-graphics-os.git /dev/shm/lumen-oidc-clean-clone",
       "uv sync --locked --all-extras",
       "uv run pytest specs/acceptance/test_invariants.py tests/ -q",
-      "uv run ruff check packages apps tests",
-      "uv run mypy packages apps",
+      "uv run ruff check packages apps specs/acceptance tests",
+      "uv run mypy --explicit-package-bases packages apps specs/acceptance tests",
       "git diff --check"
     ],
-    "python_suite": "91 passed, 1 skipped",
+    "python_suite": "93 passed, 1 skipped",
     "skip_reason": "LUMEN_TEST_POSTGRES_URL is unset; the opt-in Postgres interop test was skipped.",
     "ruff": "passed",
-    "mypy": "passed: 39 source files",
+    "mypy": "passed: 51 source files",
     "csg_openapi_parity": "The full test suite includes assertions that the procedural CSG operation is documented, requires LumenOidcBearerAuth, and references the request/response schemas.",
     "diff_check": "passed",
-    "worktree": "clean"
+    "worktree": "clean before and after locked verification",
+    "oidc_interop_isolation": "signed tenant A cannot read tenant B evidence; same idempotency key isolates by verified tenant; spoofed X-Tenant-Id is ignored"
   },
   "hosted_ci_cross_check": {
-    "run_id": 47567206665,
-    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47567206665",
-    "source_commit": "c4b71b3b8dd0de02f037732348518b048a50644f",
-    "checked_merge_commit": "5f99fd4ed9260c9d02216d98e586a1bda2e37620",
-    "acceptance_invariants": "13 passed",
-    "backend_tests": "79 passed, including PostgreSQL interop integration",
-    "backend_acceptance_postgres_ruff_mypy": "passed for the CSG contract and production-auth changes",
-    "frontend": "failed before tests because SIGNAL_DESK_READ_TOKEN is not configured"
+    "run_id": 47568427998,
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47568427998",
+    "source_commit": "fe729b90a5510ba8fb9c7e0567a931f8bb72ef76",
+    "tested_commit_contains_clean_clone_source": "1f82c237eb61611bc26846e27543ff32362603b1",
+    "acceptance_invariants": "passed",
+    "backend_tests": "81 passed, including PostgreSQL interop integration and OIDC cross-tenant API regression",
+    "ruff": "passed",
+    "mypy": "passed",
+    "frontend": "stopped before dependency installation and tests because SIGNAL_DESK_READ_TOKEN is unavailable"
   },
   "coverage": [
     "anonymous procedural CSG is rejected in strict mode",
+    "OIDC interop evidence reads and idempotency replays are isolated by signed tenant membership",
     "an OIDC principal missing lumen:products:run is rejected",
     "an authorized tenant with lumen:products:run reaches the existing CSG gate",
     "production runtime enables strict credentials by default",
     "production startup rejects explicit scoped-credential disable"
   ],
   "limitations": [
-    "No local PostgreSQL endpoint was configured; hosted CI passed its PostgreSQL-backed backend job for the implementation commit.",
+    "No local PostgreSQL endpoint was configured; hosted CI passed its PostgreSQL-backed backend job for the published branch head.",
     "Hosted frontend typecheck/build/Playwright did not run because private Signal Desk package access is blocked by the missing repository secret.",
     "Live identity provider, authoritative tenant membership, private bucket IAM, TLS/mTLS, and production deployment remain unverified."
   ],
