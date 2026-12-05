@@ -5,9 +5,9 @@
   "source": {
     "repository": "mehtama1234/lumen-graphics-os",
     "branch": "codex/lumen-tenant-scoped",
-    "head_commit": "0bcdc198d2de19f6556323bcb3a766333687debf",
+    "head_commit": "afc404fd10331ebfc2813e63b03fb3a645617ed3",
     "working_tree_dirty": false,
-    "snapshot_basis": "Clean test-only commit; evidence artifact is added in the following commit."
+    "snapshot_basis": "Published route inventory regression commit; evidence artifact updated in a follow-up commit."
   },
   "change": {
     "files": [
@@ -19,21 +19,31 @@
     "environment": "CPython 3.12.14; locked Lumen dev dependencies",
     "commands": [
       "uv run pytest specs/acceptance/test_invariants.py tests/ -q",
-      "uv run ruff check packages apps tests",
-      "uv run mypy packages apps",
+      "uv run ruff check packages apps specs/acceptance tests",
+      "uv run mypy --explicit-package-bases packages apps specs/acceptance tests",
       "git diff --check"
     ],
     "python_suite": "92 passed, 1 skipped",
     "skip_reason": "LUMEN_TEST_POSTGRES_URL is unset; opt-in PostgreSQL interop integration was skipped.",
     "route_inventory_regression": "passed; exact runtime HTTP path/method set equals the OpenAPI contract; all authorization-parameter routes document security; public allowlist is limited to health and research trace.",
     "ruff": "passed",
-    "mypy": "passed: 39 source files",
-    "diff_check": "passed"
+    "mypy": "passed: 51 source files",
+    "diff_check": "passed",
+    "hosted_ci": {
+      "run_id": 47568043997,
+      "url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47568043997",
+      "backend_acceptance_tests": "passed",
+      "backend_unit_integration_tests": "passed",
+      "ruff": "passed",
+      "mypy": "passed",
+      "frontend_e2e": "blocked_before_dependency_install_and_tests",
+      "frontend_blocker": "SIGNAL_DESK_READ_TOKEN is unavailable to hosted CI for the pinned private Signal Desk package."
+    }
   },
   "limitations": [
-    "Hosted CI for this regression has not yet completed.",
+    "Hosted backend CI passed. Frontend build and E2E checks remain unverified because CI cannot access the pinned private Signal Desk package without its read token.",
     "The route inventory verifies that authorization is documented, not that a live OIDC provider or deployment policy is configured."
   ],
   "release_gate": "tenant_safe_boundaries_and_contract_parity",
-  "release_status": "local_route_contract_inventory_verified_hosted_run_pending"
+  "release_status": "route_contract_inventory_verified_backend_hosted_frontend_dependency_blocked"
 }
