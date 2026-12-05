@@ -188,6 +188,10 @@ describe('Lumen Studio Shell & Provenance Inspector', () => {
     const list = screen.getByTestId('why-ladder-list');
     const items = list.querySelectorAll('li');
     expect(items).toHaveLength(5);
+
+    const bundlePreview = screen.getByLabelText('Evidence Bundle JSON');
+    expect(bundlePreview.tagName).toBe('PRE');
+    expect(bundlePreview).toHaveAttribute('tabindex', '0');
   });
 
   it('uses the shared Inspector Tabs keyboard behavior and labelled tab panel', () => {
