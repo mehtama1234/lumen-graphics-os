@@ -1,0 +1,31 @@
+{
+  "evidence_id": "lumen-shared-provenance-contract-2026-12-05",
+  "evidence_type": "shared_provenance_inspector_contract_review",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/shared-provenance-contract",
+    "commit": "aa34bc52fd25824ab8e0296a03b6850542e330c6",
+    "working_tree_clean_at_review": true
+  },
+  "change": {
+    "files": [
+      "docs/vision/UNIFIED-FLEET-NORTH-STAR.md"
+    ],
+    "summary": "Defined the migration boundary for shared provenance presentation: common hashes, review lock, C2PA and Why-Ladder belong in the shared primitive; domain gates, source-specific research traces and receipts remain with each product; canonical bundle JSON must not be reconstructed from display props."
+  },
+  "verification": {
+    "commands": [
+      "git diff --check"
+    ],
+    "results": "Passed; the contract was published to origin/codex/shared-provenance-contract.",
+    "api_review": "Compared Lumen ProvenanceInspector with Signal Desk src/vision/ProvenanceDrawer.tsx. The shared component currently labels a CVPR subtheme and emits a reduced JSON object; Lumen requires a SIGGRAPH trace, gate scorecard, research receipt and exact canonical EvidenceBundle JSON. Direct replacement would lose or misstate domain evidence.",
+    "shared_package_worktree": "No package code changed. The available /workspace/signal-desk-ui checkout contains an existing user modification at tests/newparts.test.tsx; its AGENTS.md also requires a design-canvas agreement before changing a shared component."
+  },
+  "next_slice": {
+    "owner": "Signal Desk UI maintainers with Lumen and Sightline consumer review",
+    "work": "Design and implement an additive shared drawer contract for source-specific trace labels and an opaque canonical bundle payload; preserve the existing API; test exact supplied payload display and consumer gate/receipt visibility; publish and pin an immutable package commit in both apps.",
+    "external_dependency": "Shared component design-canvas agreement and published package review are required before the package change."
+  },
+  "release_status": "migration_contract_published; shared_component_change_deferred_pending_design_canvas_and_clean_package_worktree"
+}
