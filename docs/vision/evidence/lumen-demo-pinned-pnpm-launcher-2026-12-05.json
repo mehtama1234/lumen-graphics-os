@@ -31,6 +31,13 @@
     "corepack_activation": "The real Corepack command failed to reach registry.npmjs.org (ECONNREFUSED, ETIMEDOUT, and ENETUNREACH).",
     "working_tree": "clean after publishing the implementation and test commits"
   },
+  "hosted_ci": {
+    "run_id": "47577237185",
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47577237185",
+    "source_commit": "b2bc7dd8e5e9a6498a6c6658002e80307cb819de",
+    "backend_job": "passed, including the demo launcher regression tests",
+    "frontend_job": "stopped at Configure read access to the pinned Signal Desk package because SIGNAL_DESK_READ_TOKEN is unavailable"
+  },
   "limitations": [
     "The real zero-GPU demo has not been rerun with pnpm 12.21.0 after this change because Corepack could not fetch the pinned package manager in this environment.",
     "The launcher requires either a cached exact pnpm pin or registry access on a cold Corepack cache; a mismatched global pnpm is intentionally rejected.",
