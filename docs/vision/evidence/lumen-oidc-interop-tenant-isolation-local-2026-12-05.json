@@ -7,7 +7,7 @@
     "branch": "codex/lumen-tenant-scoped",
     "head_commit": "3a8965bfe788e6fe239bfcfb2c031bcb16459b32",
     "working_tree_dirty": false,
-    "snapshot_basis": "Test implementation commit; evidence ledger and tenant identity contract updated in the following commit."
+    "snapshot_basis": "Test implementation is at this commit; hosted verification ran against descendant PR head fe729b90a5510ba8fb9c7e0567a931f8bb72ef76."
   },
   "change": {
     "files": [
@@ -29,12 +29,23 @@
     "skip_reason": "LUMEN_TEST_POSTGRES_URL is unset; opt-in PostgreSQL interop integration was skipped.",
     "ruff": "passed",
     "mypy": "passed: 51 source files",
-    "diff_check": "passed"
+    "diff_check": "passed",
+    "hosted_ci": {
+      "run_id": 47568427998,
+      "url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47568427998",
+      "tested_head": "fe729b90a5510ba8fb9c7e0567a931f8bb72ef76",
+      "acceptance_invariants": "passed",
+      "backend_tests": "81 passed, including PostgreSQL integration and OIDC interop tenant isolation",
+      "ruff": "passed",
+      "mypy": "passed",
+      "frontend_e2e": "blocked before dependency installation and tests",
+      "frontend_blocker": "SIGNAL_DESK_READ_TOKEN is unavailable to hosted CI for the pinned private Signal Desk package."
+    }
   },
   "limitations": [
     "OIDC signatures were verified against a generated local RSA key through a fake JWKS client; live issuer, authoritative membership claims, and provider JWKS rotation remain deployment verification gates.",
-    "Hosted CI has not yet completed for this test commit."
+    "Frontend build and E2E remain unverified because CI lacks access to the pinned private Signal Desk package."
   ],
   "release_gate": "tenant_safe_boundaries_and_interoperability",
-  "release_status": "oidc_interop_tenant_boundary_verified_locally_hosted_run_pending"
+  "release_status": "oidc_interop_tenant_boundary_verified_locally_and_backend_hosted_frontend_dependency_blocked"
 }
