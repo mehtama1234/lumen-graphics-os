@@ -1,0 +1,54 @@
+{
+  "evidence_id": "lumen-published-clean-clone-frontend-local-2026-12-05",
+  "evidence_type": "published_clean_clone_frontend_verification_local",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "d2814baf82f618332a2774b263da49be48b3911b",
+    "working_tree_dirty": false,
+    "clone_depth": 1,
+    "signal_desk_repository": "mehtama1234/signal-desk-ui",
+    "signal_desk_pinned_commit": "a97f406ef01e0673250a5acba4173e90f5427058",
+    "signal_desk_local_clone_clean": true
+  },
+  "method": {
+    "summary": "Verified the published Lumen source in a disposable shallow clone and resolved its exact pinned private Signal Desk package commit from an independently clean local clone. A local-only Git URL rewrite was applied to the disposable clone's .git/config; no repository source, lockfile, or user checkout was changed.",
+    "local_git_url_rewrite": "https://github.com/mehtama1234/signal-desk-ui.git -> file:///workspace/signal-desk-ui-git-package",
+    "dependency_pin_verified": true,
+    "pnpm_version_used": "11.25.0"
+  },
+  "verification": {
+    "commands": [
+      "pnpm install --frozen-lockfile --offline",
+      "UV_OFFLINE=1 uv sync --locked --all-extras",
+      "pnpm --filter web typecheck",
+      "pnpm --filter web test",
+      "pnpm --filter web build",
+      "pnpm --filter web size",
+      "pnpm test:e2e",
+      "git diff --check",
+      "git status --short --branch"
+    ],
+    "dependency_install": "passed; 173 pnpm packages reused, 0 downloaded; exact Signal Desk SHA a97f406ef01e0673250a5acba4173e90f5427058 resolved",
+    "python_locked_sync": "passed with UV_OFFLINE=1",
+    "typecheck": "passed",
+    "unit_tests": "passed; 3 files, 19 tests",
+    "production_build": "passed; JavaScript 133.85 kB gzip, CSS 41.75 kB gzip",
+    "size_budget": "passed; repository budgets JS 150 kB, CSS 48 kB gzip",
+    "playwright_e2e": "passed; 12 Chromium tests covering root route, five product routes at desktop/mobile and light/dark, mobile inspector, Surface/Contact/Shader/Motion/Twin flows, and content-addressed asset pinning",
+    "git_diff_check": "passed",
+    "clone_final_state": "clean"
+  },
+  "hosted_ci": {
+    "run_id": "47570517686",
+    "result": "backend job passed; frontend installed pinned pnpm 12.21.0, then failed closed at Configure read access to the pinned Signal Desk package because SIGNAL_DESK_READ_TOKEN is unavailable; hosted frontend tests did not run"
+  },
+  "limitations": [
+    "Frontend proof is local, using the exact pinned Signal Desk source commit; hosted frontend CI remains blocked by the missing repository secret SIGNAL_DESK_READ_TOKEN.",
+    "Local environment provided pnpm 11.25.0 rather than the repository pin 12.21.0. Hosted CI did install pnpm 12.21.0 before encountering the private dependency guard.",
+    "Production identity-provider configuration, cloud deployment, and storage IAM remain external release prerequisites."
+  ],
+  "release_gate": "gate7_published_clean_clone_frontend_and_browser",
+  "release_status": "local_clean_clone_frontend_typecheck_unit_build_size_and_playwright_passed;hosted_frontend_and_deployment_open"
+}
