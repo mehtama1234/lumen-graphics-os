@@ -75,7 +75,7 @@ From the repository root, run:
 ./scripts/demo.sh
 ```
 
-The script syncs the pinned Python and pnpm dependencies, starts the deterministic mock API and Lumen Studio, and binds both services to loopback. Once dependencies are available in the local caches, the demo runs without GPU access or external services. The first dependency sync may need network access when packages are not cached. Press `Ctrl-C` to stop both processes. The default ports are API `8000` and web `5173`.
+The script syncs the pinned Python and pnpm dependencies, starts the deterministic mock API and Lumen Studio, and binds both services to loopback. It reads the pnpm version from `packageManager`, uses Corepack to activate that version when available, and refuses to continue with a mismatched pnpm. Once the exact package manager and dependencies are cached, the demo runs without GPU access or external services. A cold cache may need network access for Corepack and dependency downloads. Press `Ctrl-C` to stop both processes. The default ports are API `8000` and web `5173`.
 
 ### 1. Python Environment & Backend
 
