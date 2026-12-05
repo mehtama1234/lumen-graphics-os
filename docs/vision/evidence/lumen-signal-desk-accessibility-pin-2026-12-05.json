@@ -1,0 +1,50 @@
+{
+  "evidence_id": "lumen-signal-desk-accessibility-pin-2026-12-05",
+  "evidence_type": "shared_operator_ui_accessibility_release_pin",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "commit": "1d5ce90fbdc9aea8ba3eb86770a3e045baa5d606",
+    "signal_desk_repository": "mehtama1234/signal-desk-ui",
+    "signal_desk_branch": "codex/fix-vision-accessibility",
+    "signal_desk_commit": "04e787c1383f41e1ade454ce5d35043139e50336"
+  },
+  "change": {
+    "summary": "Lumen now pins the published Signal Desk accessibility correction. The exact Git dependency is allowlisted for its prepare/build hook, and pnpm-lock.yaml resolves to the same immutable commit.",
+    "shared_component_fixes": [
+      "The Evidence Bundle JSON preview is keyboard-focusable.",
+      "The Reset zoom control's accessible name includes its visible 100% label."
+    ],
+    "private_git_url_rewrite": "https://github.com/mehtama1234/signal-desk-ui.git -> file:///workspace/signal-desk-ui-git-package; applied only in the local clone's .git/config"
+  },
+  "verification": {
+    "pnpm_version": "11.25.0",
+    "commands": [
+      "pnpm install --lockfile-only --offline",
+      "pnpm install --frozen-lockfile --offline",
+      "pnpm --filter web typecheck",
+      "pnpm --filter web test",
+      "pnpm --filter web build",
+      "pnpm --filter web size",
+      "pnpm test:e2e",
+      "git diff --check"
+    ],
+    "lockfile_update": "passed offline; the pinned Signal Desk prepare hook ran its generation, production bundle build, and TypeScript declaration build",
+    "frozen_install": "passed offline; all 173 registry dependencies were reused from cache and the exact Signal Desk commit resolved locally",
+    "typecheck": "passed",
+    "unit_tests": "3 files, 19 tests passed",
+    "production_build": "passed; JavaScript 133.85 kB gzip, CSS 41.75 kB gzip",
+    "size_budgets": "passed; JavaScript budget 150 kB and CSS budget 48 kB gzip",
+    "playwright": "12 Chromium tests passed across desktop/mobile and light/dark states, including five product flows and content-addressed asset pinning",
+    "git_diff_check": "passed",
+    "source_tree_after_code_commit": "clean"
+  },
+  "limitations": [
+    "Hosted Lumen frontend CI still needs SIGNAL_DESK_READ_TOKEN to fetch the private source repository; the local Git URL rewrite does not bypass or alter the CI guard.",
+    "This environment used pnpm 11.25.0; repository and hosted CI pin pnpm 12.21.0.",
+    "Axe's 34-state Sightline consumer matrix has separate local branch evidence; manual assistive-technology review is still required."
+  ],
+  "release_gate": "shared_operator_experience_accessibility",
+  "release_status": "lumen_pins_shared_accessibility_fix_and_local_frontend_suite_passes;hosted_private_dependency_access_and_manual_at_review_open"
+}
