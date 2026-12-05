@@ -35,6 +35,10 @@ from packages.products.motion.pipeline import run_motion_pipeline
 from packages.products.research_trace import get_research_trace
 from packages.products.shader.pipeline import run_shader_pipeline
 from packages.products.surface.pipeline import run_surface_pipeline
+from packages.products.surface.procedural_csg import (
+    ProceduralCsgRequest,
+    evaluate_procedural_csg,
+)
 from packages.products.twin.pipeline import run_twin_pipeline
 from packages.workers.base import WorkerRequest
 from packages.workers.factory import create_worker
@@ -209,6 +213,10 @@ def create_app(worker_mode: str | None = None) -> FastAPI:
             orchestrator,
             openusd_uri=_lookup_openusd_uri(request.input_sha256),
         )
+
+    @api.post("/v1/surface/procedural-csg")
+    def surface_procedural_csg(request: ProceduralCsgRequest) -> dict[str, Any]:
+        return evaluate_procedural_csg(request)
 
     @api.websocket("/v1/contact/stream")
     async def contact_stream(websocket: WebSocket) -> None:
