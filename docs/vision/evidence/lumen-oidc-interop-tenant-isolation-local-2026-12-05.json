@@ -1,0 +1,40 @@
+{
+  "evidence_id": "lumen-oidc-interop-tenant-isolation-local-2026-12-05",
+  "evidence_type": "oidc_interop_tenant_isolation_api_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3a8965bfe788e6fe239bfcfb2c031bcb16459b32",
+    "working_tree_dirty": false,
+    "snapshot_basis": "Test implementation commit; evidence ledger and tenant identity contract updated in the following commit."
+  },
+  "change": {
+    "files": [
+      "tests/integration/test_oidc_tenant_api.py"
+    ],
+    "summary": "Exercises the Sightline-to-Lumen interop API and evidence retrieval using signed OIDC tokens for two tenants sharing one repository. It proves tenant claims, rather than a spoofed X-Tenant-Id header, select storage scope; same idempotency keys are independent across tenants; and evidence lineage is unreadable across tenants."
+  },
+  "verification": {
+    "environment": "CPython 3.12.14; locked Lumen dev dependencies",
+    "commands": [
+      "uv run pytest tests/integration/test_oidc_tenant_api.py::test_oidc_interop_replay_and_evidence_lineage_are_tenant_scoped -q",
+      "uv run pytest specs/acceptance/test_invariants.py tests/ -q",
+      "uv run ruff check packages apps specs/acceptance tests",
+      "uv run mypy --explicit-package-bases packages apps specs/acceptance tests",
+      "git diff --check"
+    ],
+    "focused_test": "passed",
+    "python_suite": "93 passed, 1 skipped",
+    "skip_reason": "LUMEN_TEST_POSTGRES_URL is unset; opt-in PostgreSQL interop integration was skipped.",
+    "ruff": "passed",
+    "mypy": "passed: 51 source files",
+    "diff_check": "passed"
+  },
+  "limitations": [
+    "OIDC signatures were verified against a generated local RSA key through a fake JWKS client; live issuer, authoritative membership claims, and provider JWKS rotation remain deployment verification gates.",
+    "Hosted CI has not yet completed for this test commit."
+  ],
+  "release_gate": "tenant_safe_boundaries_and_interoperability",
+  "release_status": "oidc_interop_tenant_boundary_verified_locally_hosted_run_pending"
+}
