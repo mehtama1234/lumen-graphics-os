@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import inspect
 import json
 import math
 import shutil
@@ -85,6 +86,50 @@ def test_openapi_declares_scoped_lumen_credentials() -> None:
     assert "LUMEN_EVIDENCE_READ_PREVIOUS_TOKENS" in schemes["LumenEvidenceReadBearerAuth"]["description"]
     assert "LUMEN_ASSET_READ_PREVIOUS_TOKENS" in schemes["LumenAssetReadBearerAuth"]["description"]
     assert "LUMEN_ASSET_WRITE_PREVIOUS_TOKENS" in schemes["LumenAssetWriteBearerAuth"]["description"]
+
+
+def test_openapi_covers_every_runtime_http_route_and_auth_boundary(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("LUMEN_RUNTIME_ENVIRONMENT", raising=False)
+    monkeypatch.delenv("LUMEN_ENFORCE_SCOPED_CREDENTIALS", raising=False)
+    app = create_app(
+        worker_mode="mock",
+        interop_token=INTEROP_TOKEN,
+        interop_repository=InteropRepository(f"sqlite:///{tmp_path / 'openapi-inventory.sqlite3'}"),
+        asset_blob_store=CasBlobStore(tmp_path / "openapi-inventory-cas"),
+        asset_tenant_id="local-demo",
+    )
+    contract_path = Path(__file__).parents[2] / "specs/contracts/openapi.yaml"
+    contract = yaml.safe_load(contract_path.read_text())
+    documented_operations = {
+        (path, method)
+        for path, operations in contract["paths"].items()
+        for method in operations
+        if method in {"get", "post", "put", "patch", "delete"}
+    }
+    public_operations = {
+        ("/v1/health", "get"),
+        ("/v1/research/trace/{product}", "get"),
+    }
+    runtime_operations: set[tuple[str, str]] = set()
+    for route in app.routes:
+        methods = getattr(route, "methods", None)
+        if not methods:
+            continue
+        for method in methods:
+            operation = (route.path, method.lower())
+            if not route.path.startswith("/v1/"):
+                continue
+            runtime_operations.add(operation)
+            assert operation in documented_operations, f"Undocumented API operation: {operation}"
+            has_authorization = "authorization" in inspect.signature(route.endpoint).parameters
+            contract_operation = contract["paths"][route.path][method.lower()]
+            if has_authorization:
+                assert contract_operation.get("security"), f"Auth missing from OpenAPI: {operation}"
+            else:
+                assert operation in public_operations, f"Unexpected public API operation: {operation}"
+    assert runtime_operations == documented_operations
 
 
 def test_strict_scoped_credentials_reject_missing_capability_tokens(
