@@ -5,7 +5,7 @@
   "source": {
     "repository": "mehtama1234/lumen-graphics-os",
     "branch": "codex/lumen-tenant-scoped",
-    "head_commit": "7c2f592fb9beb70c2670066499fea886e5f0700d",
+    "head_commit": "238a07130b5581ed0e96779c99db25493bc5a2c3",
     "working_tree_dirty": false,
     "clone_depth": 1
   },
@@ -23,14 +23,18 @@
     "skip_reason": "LUMEN_TEST_POSTGRES_URL is unset; the opt-in Postgres interop test was skipped.",
     "ruff": "passed",
     "mypy": "passed: 39 source files",
+    "csg_openapi_parity": "The full test suite includes assertions that the procedural CSG operation is documented, requires LumenOidcBearerAuth, and references the request/response schemas.",
     "diff_check": "passed",
     "worktree": "clean"
   },
   "hosted_ci_cross_check": {
-    "run_id": 47565497072,
-    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47565497072",
-    "source_commit": "49d7f45e083d89d27e7550f574897672cf051131",
-    "backend_acceptance_postgres_ruff_mypy": "passed",
+    "run_id": 47567206665,
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47567206665",
+    "source_commit": "c4b71b3b8dd0de02f037732348518b048a50644f",
+    "checked_merge_commit": "5f99fd4ed9260c9d02216d98e586a1bda2e37620",
+    "acceptance_invariants": "13 passed",
+    "backend_tests": "79 passed, including PostgreSQL interop integration",
+    "backend_acceptance_postgres_ruff_mypy": "passed for the CSG contract and production-auth changes",
     "frontend": "failed before tests because SIGNAL_DESK_READ_TOKEN is not configured"
   },
   "coverage": [
