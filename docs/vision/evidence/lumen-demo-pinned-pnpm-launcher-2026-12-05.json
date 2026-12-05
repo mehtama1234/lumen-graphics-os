@@ -1,0 +1,41 @@
+{
+  "evidence_id": "lumen-demo-pinned-pnpm-launcher-2026-12-05",
+  "evidence_type": "zero_gpu_demo_pinned_package_manager_preflight",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "commit": "c4866cc32e139033e0a02d2232bc20175a0eae95",
+    "working_tree_clean": true
+  },
+  "change": {
+    "files": [
+      "scripts/demo.sh",
+      "README.md",
+      "tests/test_demo_manager.py"
+    ],
+    "summary": "The demo reads the pnpm version from package.json, asks Corepack to activate that exact version when available, verifies the resolved version before dependency sync, and uses that same executable for the frozen install. It fails early and clearly if Corepack cannot provision the pin or only a different pnpm is available.",
+    "repository_pnpm_pin": "12.21.0"
+  },
+  "verification": {
+    "commands": [
+      "bash -n scripts/demo.sh",
+      ".venv/bin/pytest tests/test_demo_manager.py -q",
+      ".venv/bin/ruff check tests/test_demo_manager.py",
+      ".venv/bin/mypy tests/test_demo_manager.py",
+      "git diff --check",
+      "corepack pnpm --version"
+    ],
+    "launcher_tests": "3 passed: rejects pnpm 11.25.0 before dependency setup; invokes pnpm 12.21.0 for --frozen-lockfile install and completes mocked startup; reports Corepack activation failure before dependency setup.",
+    "static_checks": "bash syntax, Ruff, Mypy, and git diff checks passed.",
+    "corepack_activation": "The real Corepack command failed to reach registry.npmjs.org (ECONNREFUSED, ETIMEDOUT, and ENETUNREACH).",
+    "working_tree": "clean after publishing the implementation and test commits"
+  },
+  "limitations": [
+    "The real zero-GPU demo has not been rerun with pnpm 12.21.0 after this change because Corepack could not fetch the pinned package manager in this environment.",
+    "The launcher requires either a cached exact pnpm pin or registry access on a cold Corepack cache; a mismatched global pnpm is intentionally rejected.",
+    "Prior demo smoke evidence used pnpm 11.25.0 and predates this pin enforcement; it does not prove the updated exact-pnpm launcher path."
+  ],
+  "release_gate": "reproducible_zero_gpu_offline_demo",
+  "release_status": "pinned_manager_selection_and_failure_modes_verified;real_pinned_manager_demo_smoke_pending_registry_or_warm_corepack_cache"
+}
