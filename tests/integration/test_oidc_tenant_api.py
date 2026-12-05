@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import struct
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,6 +15,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from apps.api.auth import OidcTenantVerifier
 from apps.api.main import create_app
+from packages.core.crypto import compute_bundle_sha256
 from packages.storage.cas import CasBlobStore
 from packages.storage.interop_repository import InteropRepository
 
@@ -42,6 +45,55 @@ def _token(private_key, subject: str, tenant_id: str, scope: str) -> str:
         algorithm="RS256",
         headers={"kid": "tenant-test-key"},
     )
+
+
+def _sightline_bundle() -> dict[str, object]:
+    matrix = [
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0,
+    ]
+    bundle: dict[str, object] = {
+        "schema_version": "1.0.0",
+        "run_id": "oidc-tenant-isolation-run",
+        "product": "spatial",
+        "input_sha256": "a" * 64,
+        "fundamental_limit": "information",
+        "model_id": "sightline-mock-spatial-v1",
+        "params_hash": "b" * 64,
+        "c2pa_verified": True,
+        "gate_status": "PASS",
+        "review_status": "draft_awaiting_meaning_review",
+        "claims_allowed": False,
+        "cvpr_trace": {"pillar": "test", "subtheme": "test", "lab_receipt": "labs/test.py"},
+        "spatial_contract": {
+            "contract_version": "fleet-spatial-v1",
+            "source_asset_sha256": "a" * 64,
+            "pixel_dimensions": [1920, 1080],
+            "frame_id": "capture/camera-01",
+            "task_frame_id": "robot/base",
+            "up_axis": "Z",
+            "handedness": "right",
+            "meters_per_unit": 1.0,
+            "transform_to_task_frame": {
+                "encoding": "4x4-row-major-f64-le",
+                "matrix": matrix,
+                "sha256": hashlib.sha256(struct.pack("<16d", *matrix)).hexdigest(),
+                "direction": "source_to_task",
+            },
+            "calibration_id": "cal-oidc-test",
+            "calibration_uncertainty_m": 0.001,
+            "calibration_valid_until_utc": "2099-01-01T00:00:00Z",
+            "capture_timestamp_value": 0.0,
+            "capture_timestamp_unit": "ms",
+            "clock_domain": "device_monotonic",
+            "clock_id": "camera-01-monotonic",
+            "synchronization_uncertainty_ms": 0.25,
+        },
+    }
+    bundle["bundle_sha256"] = compute_bundle_sha256(bundle)
+    return bundle
 
 
 def test_oidc_tenant_scope_protects_assets_and_product_routes(monkeypatch) -> None:
@@ -176,6 +228,72 @@ def test_oidc_tenant_scope_protects_assets_and_product_routes(monkeypatch) -> No
             headers={**auth_a, "Origin": "https://attacker.example.test"},
         )
         assert rejected_origin.status_code == 403
+
+
+def test_oidc_interop_replay_and_evidence_lineage_are_tenant_scoped() -> None:
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    verifier = OidcTenantVerifier(
+        "https://identity.example.test/issuer",
+        "lumen-api",
+        "https://identity.example.test/jwks.json",
+        jwks_client=FakeJwkClient(private_key.public_key()),
+    )
+    with TemporaryDirectory() as temp_dir:
+        root = Path(temp_dir)
+        repository = InteropRepository(f"sqlite:///{root / 'oidc-interop.sqlite3'}")
+        app = create_app(
+            worker_mode="mock",
+            interop_token="unused-service-token-" + "i" * 40,
+            interop_repository=repository,
+            asset_blob_store=CasBlobStore(root / "cas"),
+            oidc_verifier=verifier,
+        )
+        client = TestClient(app)
+        scope = "lumen:interop:run lumen:evidence:read"
+        token_a = _token(private_key, "operator-a", "tenant-a", scope)
+        token_b = _token(private_key, "operator-b", "tenant-b", scope)
+        headers_a = {
+            "Authorization": f"Bearer {token_a}",
+            "Idempotency-Key": "same-cross-tenant-key-01",
+            "X-Tenant-Id": "tenant-b",
+        }
+        headers_b = {
+            "Authorization": f"Bearer {token_b}",
+            "Idempotency-Key": "same-cross-tenant-key-01",
+        }
+        payload = {"sightline_bundle": _sightline_bundle()}
+
+        result_a = client.post(
+            "/v1/interop/sightline-graphics-chain", json=payload, headers=headers_a
+        )
+        assert result_a.status_code == 200, result_a.text
+        bundle_digest = result_a.json()["steps"][0]["bundle_sha256"]
+        bundle_path = f"/v1/interop/evidence-bundles/{bundle_digest}"
+        assert client.get(bundle_path, headers=headers_b).status_code == 404
+        assert client.get(bundle_path, headers=headers_a).status_code == 200
+
+        result_b = client.post(
+            "/v1/interop/sightline-graphics-chain", json=payload, headers=headers_b
+        )
+        assert result_b.status_code == 200, result_b.text
+        assert client.get(bundle_path, headers=headers_b).status_code == 200
+        replay_a = client.post(
+            "/v1/interop/sightline-graphics-chain", json=payload, headers=headers_a
+        )
+        assert replay_a.status_code == 200
+        assert replay_a.json() == result_a.json()
+
+        with repository._connection() as connection:
+            rows = connection.execute(
+                "SELECT tenant_id, caller_principal_id "
+                "FROM lumen_tenant_interop_idempotency "
+                "WHERE idempotency_key = ? ORDER BY tenant_id",
+                ("same-cross-tenant-key-01",),
+            ).fetchall()
+        assert rows == [
+            ("tenant-a", "oidc:https://identity.example.test/issuer:operator-a"),
+            ("tenant-b", "oidc:https://identity.example.test/issuer:operator-b"),
+        ]
 
 
 def test_production_runtime_cannot_disable_scoped_credentials(monkeypatch) -> None:
