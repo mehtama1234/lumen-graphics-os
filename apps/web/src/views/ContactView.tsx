@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Switch } from '@mehtama1234/signal-desk-ui';
 import {
-  getContactStreamUrl,
+  createContactStreamUrl,
   isAbortError,
   simulateContact,
 } from '../api/client';
@@ -98,46 +99,51 @@ export const ContactView: React.FC = () => {
     });
 
     if (typeof WebSocket !== 'undefined') {
-      const ws = new WebSocket(getContactStreamUrl());
-      wsRef.current = ws;
       setWsStatus('Connecting');
-
-      ws.onopen = () => {
-        if (!active) {
-          ws.close();
-          return;
-        }
-        setWsStatus('Connected');
-        if (pendingControlRef.current) {
-          ws.send(JSON.stringify(pendingControlRef.current));
-          pendingControlRef.current = null;
-        }
-      };
-
-      ws.onmessage = (event) => {
+      void createContactStreamUrl().then((url) => {
         if (!active) return;
-        try {
-          const frame = JSON.parse(String(event.data)) as ContactTelemetryFrame;
-          setLatestFrame(frame);
-          setLiveGateStatus(frame.gate_status);
-          setHistory((prev) => {
-            const next = [...prev, frame];
-            return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
-          });
-        } catch {
-          // Ignore malformed frames
-        }
-      };
+        const ws = new WebSocket(url);
+        wsRef.current = ws;
 
-      ws.onerror = () => {
-        if (!active) return;
-        setWsStatus('Disconnected');
-      };
+        ws.onopen = () => {
+          if (!active) {
+            ws.close();
+            return;
+          }
+          setWsStatus('Connected');
+          if (pendingControlRef.current) {
+            ws.send(JSON.stringify(pendingControlRef.current));
+            pendingControlRef.current = null;
+          }
+        };
 
-      ws.onclose = () => {
-        if (!active) return;
-        setWsStatus('Disconnected');
-      };
+        ws.onmessage = (event) => {
+          if (!active) return;
+          try {
+            const frame = JSON.parse(String(event.data)) as ContactTelemetryFrame;
+            setLatestFrame(frame);
+            setLiveGateStatus(frame.gate_status);
+            setHistory((prev) => {
+              const next = [...prev, frame];
+              return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+            });
+          } catch {
+            // Ignore malformed frames
+          }
+        };
+
+        ws.onerror = () => {
+          if (!active) return;
+          setWsStatus('Disconnected');
+        };
+
+        ws.onclose = () => {
+          if (!active) return;
+          setWsStatus('Disconnected');
+        };
+      }).catch(() => {
+        if (active) setWsStatus('Disconnected');
+      });
     } else {
       setWsStatus('Disconnected');
     }
@@ -288,21 +294,18 @@ export const ContactView: React.FC = () => {
         </div>
 
         <div className="lm-controls-bar">
-          <label className="lm-checkbox-row">
-            <input
-              type="checkbox"
-              checked={useIpcBarrier}
-              onChange={(e) =>
-                handleParamChange({
-                  useIpcBarrier: e.target.checked,
-                  stiffness,
-                  dt,
-                })
-              }
-              data-testid="contact-barrier-toggle"
-            />
-            IPC Barrier Active
-          </label>
+          <Switch
+            label="IPC Barrier Active"
+            checked={useIpcBarrier}
+            onChange={(e) =>
+              handleParamChange({
+                useIpcBarrier: e.target.checked,
+                stiffness,
+                dt,
+              })
+            }
+            data-testid="contact-barrier-toggle"
+          />
 
           <label className="lm-field">
             <span className="lm-field-label">Stiffness ({stiffness})</span>
@@ -342,9 +345,9 @@ export const ContactView: React.FC = () => {
             />
           </label>
 
-          <button
+          <Button
             type="button"
-            className="sd-btn sd-btn--primary"
+            variant="primary"
             disabled={loading}
             onClick={() =>
               handleParamChange({
@@ -356,7 +359,7 @@ export const ContactView: React.FC = () => {
             }
           >
             {loading ? 'Simulating...' : 'Reset & Simulate'}
-          </button>
+          </Button>
         </div>
 
         {error && <div className="lm-status-banner lm-status-banner--error">{error}</div>}

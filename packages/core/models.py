@@ -126,6 +126,7 @@ class AssetRecord(BaseModel):
     kind: AssetKind
     payload_sha256: SHA256Str
     openusd_uri: str = Field(pattern=r"^usd://\S+$")
+    storage_uri: str | None = None
     c2pa_manifest: C2PAManifest
 
 
@@ -228,6 +229,14 @@ class TwinRequest(BaseModel):
     color_profile: ColorProfile = "ACEScg"
     usd_layer_override: str = Field(default="OpenPBR_Ceramic", min_length=1)
     sightline_bundle_sha256: SHA256Str | None = None
+
+
+class SightlineGraphicsChainRequest(BaseModel):
+    """Signed Sightline Spatial envelope and deterministic Lumen parameters."""
+
+    sightline_bundle: dict[str, Any]
+    views: int = Field(default=24, ge=2, le=64)
+    shader_spp: int = Field(default=64, ge=4, le=512)
 
 
 class ProductResponse(BaseModel):

@@ -1,0 +1,56 @@
+{
+  "evidence_id": "lumen-contact-ws-ticket-local-2026-12-05",
+  "evidence_type": "single_use_contact_stream_ticket_tenant_auth",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Isolated dirty feature-branch snapshot; changes are uncommitted and unpublished."
+  },
+  "change": {
+    "summary": "Adds an authenticated Contact WebSocket ticket exchange for browsers. The API creates a random 30-second credential, persists only its SHA-256 digest with verified tenant/principal identity, and atomically deletes the ticket on first successful use. Strict mode requires the configured browser origin for issuance and stream connection. The browser exchanges the host-provided OIDC access token over REST, then opens the WebSocket with the opaque one-use ticket; the OIDC bearer token never appears in the WebSocket URL.",
+    "files": [
+      "apps/api/main.py",
+      "apps/web/src/api/client.ts",
+      "apps/web/src/views/ContactView.tsx",
+      "packages/storage/interop_repository.py",
+      "specs/acceptance/test_invariants.py",
+      "specs/contracts/openapi.yaml",
+      "tests/integration/test_oidc_tenant_api.py",
+      "apps/web/src/__tests__/client.test.ts",
+      "docs/vision/TENANT-IDENTITY-CONTRACT.md"
+    ]
+  },
+  "verification": {
+    "python_command": ".venv/bin/pytest -q specs/acceptance/test_invariants.py tests/",
+    "python_result": "86 passed, 1 skipped; Postgres integration skipped because LUMEN_TEST_POSTGRES_URL is not configured",
+    "python_targeted_command": ".venv/bin/pytest -q tests/integration/test_oidc_tenant_api.py tests/integration/test_api.py",
+    "python_targeted_result": "25 passed",
+    "ruff_command": ".venv/bin/ruff check apps packages tests specs/acceptance",
+    "ruff_result": "passed",
+    "mypy_command": ".venv/bin/mypy packages apps",
+    "mypy_result": "passed; 38 source files",
+    "web_command": "pnpm typecheck && pnpm --filter web test && pnpm build && pnpm --filter web size",
+    "web_result": "passed; 19 tests; production build succeeded; initial JS 133.85 kB gzip / 150 kB budget; CSS 41.75 kB gzip / 48 kB budget",
+    "contract_command": ".venv/bin/python -c 'import yaml; yaml.safe_load(open(\"specs/contracts/openapi.yaml\")); print(\"OpenAPI YAML parsed\")'",
+    "contract_result": "passed",
+    "diff_result": "git diff --check passed"
+  },
+  "security_properties_tested": [
+    "OIDC identity with product scope can obtain a stream ticket",
+    "origin outside the configured allowlist is rejected",
+    "ticket opens the WebSocket and allows the Contact telemetry frame",
+    "ticket replay is rejected after first use",
+    "the existing acceptance WebSocket schema test uses ticket exchange"
+  ],
+  "limitations": [
+    "Live PostgreSQL behavior was not exercised; the Postgres test skipped without LUMEN_TEST_POSTGRES_URL.",
+    "Proxy and ingress access logs must redact ticket query parameters; deployment configuration is not present in this repo environment.",
+    "No real OIDC provider, browser login/refresh host, hosted CI credentials, or production tenant policy has been configured or verified.",
+    "This remains a dirty unpublished snapshot, not release evidence from a clean published commit."
+  ],
+  "release_gate": "tenant_safe_browser_websocket_identity",
+  "release_status": "single_use_ticket_flow_verified_locally;production_oidc_postgres_and_proxy_configuration_open"
+}

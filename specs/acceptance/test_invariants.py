@@ -7,6 +7,7 @@ and specs/fixtures/{surface,contact,shader,motion,twin}.json.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -46,6 +47,11 @@ def bundle_schema() -> dict[str, Any]:
 
 
 @pytest.fixture(scope="module")
+def canonical_bundle_schema() -> dict[str, Any]:
+    return _load_json(CONTRACTS_DIR / "canonical-evidence-bundle.schema.json")
+
+
+@pytest.fixture(scope="module")
 def ws_schema() -> dict[str, Any]:
     return _load_json(CONTRACTS_DIR / "ws-render-telemetry.schema.json")
 
@@ -62,9 +68,11 @@ def client() -> TestClient:
 def test_invariant_1_golden_fixtures_valid_schema_and_hash(
     product: str,
     bundle_schema: dict[str, Any],
+    canonical_bundle_schema: dict[str, Any],
 ) -> None:
     fixture = _load_json(FIXTURES_DIR / f"{product}.json")
     jsonschema.validate(instance=fixture, schema=bundle_schema)
+    jsonschema.validate(instance=fixture, schema=canonical_bundle_schema)
 
     expected_hash = compute_bundle_sha256(fixture)
     assert fixture["bundle_sha256"] == expected_hash
@@ -75,6 +83,13 @@ def test_invariant_1_golden_fixtures_valid_schema_and_hash(
     ev1 = evaluate_invariant_1(fixture)
     assert ev1.passed is True
     assert ev1.gate_status == "PASS"
+
+
+def test_shared_canonical_bundle_schema_is_pinned() -> None:
+    schema_path = CONTRACTS_DIR / "canonical-evidence-bundle.schema.json"
+    assert hashlib.sha256(schema_path.read_bytes()).hexdigest() == (
+        "0b2410afb3c4acf0bb7ca78d7a93837c1f089d9d13bec1dc5e2128511ee0ff62"
+    )
 
 
 def test_invariant_1_tampered_bundle_and_c2pa_rejected() -> None:
@@ -228,7 +243,8 @@ def test_invariant_3_contact_pass_fail_and_ws_schema(
     )
 
     # WebSocket 60 Hz stream strictly conforms to ws-render-telemetry.schema.json
-    with client.websocket_connect("/v1/contact/stream") as ws:
+    stream_ticket = client.post("/v1/contact/stream-ticket").json()["ticket"]
+    with client.websocket_connect(f"/v1/contact/stream?ticket={stream_ticket}") as ws:
         frame_pass = ws.receive_json()
         jsonschema.validate(instance=frame_pass, schema=ws_schema)
         assert frame_pass["solver_mode"] == "ipc_implicit"

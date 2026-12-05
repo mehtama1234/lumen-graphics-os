@@ -1,0 +1,48 @@
+{
+  "evidence_id": "lumen-tenant-interop-scope-local-2026-12-05",
+  "evidence_type": "local_tenant_scoped_interop_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Dirty feature-branch snapshot held in an isolated worktree; this record covers the tenant-keyed asset and interop storage changes."
+  },
+  "change": {
+    "files": [
+      "packages/storage/interop_repository.py",
+      "apps/api/main.py",
+      "apps/api/store.py",
+      "tests/integration/test_interop.py",
+      "tests/integration/test_postgres_interop_integration.py",
+      "tests/unit/test_tenant_asset_index.py",
+      "docs/vision/TENANT-IDENTITY-CONTRACT.md"
+    ],
+    "summary": "Asset index, interop idempotency, and evidence lineage reads/writes require a tenant scope. Legacy global asset, idempotency, and bundle rows copy to an inaccessible unassigned scope. Lumen currently binds one configured tenant to one deployment principal."
+  },
+  "verification": {
+    "environment": "CPython 3.12.14; uv sync --locked --all-extras",
+    "command": ".venv/bin/ruff check packages apps tests specs/acceptance && .venv/bin/mypy packages apps && .venv/bin/pytest -q specs/acceptance/test_invariants.py tests/ && git diff --check",
+    "ruff": "passed",
+    "mypy": "passed: 37 source files",
+    "python_suite": "74 passed, 1 skipped",
+    "skipped": "Postgres-backed integration skipped because LUMEN_TEST_POSTGRES_URL is not set.",
+    "diff_check": "passed",
+    "tenant_assertions": [
+      "the same idempotency key stores independent tenant-a and tenant-b records",
+      "tenant-b cannot retrieve tenant-a's bundle before its own chain is recorded",
+      "legacy global idempotency and evidence rows migrate to unassigned",
+      "unassigned legacy rows are not readable through tenant-scoped repository methods",
+      "asset duplicate-digest, legacy migration, and strict demo-scope checks pass"
+    ]
+  },
+  "limitations": [
+    "Local evidence from a dirty source snapshot; no clean-clone or hosted CI run is claimed.",
+    "The API binds one configured tenant to one service principal; verified OIDC/workload identity membership for multiple tenants is not implemented.",
+    "Product API authorization and multi-tenant route boundaries remain open.",
+    "Live PostgreSQL migration and private object-store IAM were not exercised."
+  ],
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "tenant_scoped_asset_and_interop_storage_verified_locally;identity_adapter_and_product_routes_open"
+}

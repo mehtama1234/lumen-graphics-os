@@ -1,0 +1,34 @@
+{
+  "evidence_id": "lumen-local-demo-e2e-matrix-2026-12-05",
+  "evidence_type": "desktop_mobile_theme_and_product_end_to_end_matrix",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Isolated dirty feature-branch snapshot; changes are uncommitted and unpublished."
+  },
+  "finding_and_fix": {
+    "finding": "Playwright initially failed all 12 cases because local mock-mode asset list/create/content requests without a service token returned HTTP 503. Product views rendered, but the runtime guards treated the asset-queue error as a release failure.",
+    "fix": "Only a request with no Authorization header, non-strict mode, and the exact local-demo tenant now receives a local-demo principal for asset operations. Explicit credentials still validate, and strict or assigned tenant scopes continue through service/OIDC authentication. Added regressions for local-demo asset operations, assigned-tenant denial, and anonymous strict-mode rejection."
+  },
+  "verification": {
+    "e2e_command": "pnpm build && pnpm test:e2e",
+    "e2e_result": "passed; 12 tests across desktop 1280x800 and mobile 390x844, light and dark themes, five products, inspector, contact WebSocket, shader SSE, gate transitions, and cross-product asset pinning",
+    "python_command": ".venv/bin/pytest -q specs/acceptance/test_invariants.py tests/",
+    "python_result": "87 passed, 1 skipped; Postgres integration skipped because LUMEN_TEST_POSTGRES_URL is not set",
+    "mypy_command": ".venv/bin/mypy packages apps",
+    "mypy_result": "passed; 38 source files",
+    "ruff_command": ".venv/bin/ruff check apps packages tests specs/acceptance",
+    "ruff_result": "passed",
+    "diff_check": "git diff --check passed"
+  },
+  "limits": [
+    "No hosted CI or clean published commit is represented by this local run.",
+    "Postgres behavior remains unverified without LUMEN_TEST_POSTGRES_URL.",
+    "The one pytest skip and Starlette/httpx deprecation warning do not affect local SQLite results."
+  ],
+  "release_gate": "offline_demo_desktop_mobile_product_workflows",
+  "release_status": "local_browser_matrix_and_full_local_suite_passed;published_ci_and_live_postgres_open"
+}

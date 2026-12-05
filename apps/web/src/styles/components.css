@@ -22,59 +22,6 @@
     margin: 0;
   }
 
-  .sd-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: var(--sd-radius-inner);
-    border: 1px solid var(--sd-border-strong);
-    background: var(--sd-surface-alt);
-    color: var(--sd-ink);
-    font-family: var(--sd-font-label);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-    white-space: nowrap;
-  }
-
-  .sd-btn:hover:not(:disabled) {
-    background: var(--sd-accent-soft);
-    border-color: var(--sd-accent-1);
-    color: var(--sd-accent-1);
-  }
-
-  .sd-btn:focus-visible {
-    outline: 2px solid var(--sd-focus);
-    outline-offset: 2px;
-  }
-
-  .sd-btn:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
-  .sd-btn--primary {
-    background: var(--sd-accent-1);
-    border-color: var(--sd-accent-1);
-    color: var(--sd-on-accent);
-  }
-
-  .sd-btn--primary:hover:not(:disabled) {
-    background: var(--sd-accent-2);
-    border-color: var(--sd-accent-2);
-    color: var(--sd-on-accent);
-  }
-
-  .sd-btn--sm {
-    padding: 4px 8px;
-    font-size: 11px;
-  }
-
   .sd-card {
     background: var(--sd-surface);
     border: 1px solid var(--sd-border);
@@ -181,44 +128,6 @@
     font-family: var(--sd-font-mono);
     font-size: 10px;
     color: var(--sd-muted);
-  }
-
-  .sd-control {
-    font-family: var(--sd-font-body);
-    font-size: 13px;
-    padding: 6px 10px;
-    border-radius: var(--sd-radius-inner);
-    border: 1px solid var(--sd-border-strong);
-    background: var(--sd-bg);
-    color: var(--sd-ink);
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .sd-control:focus-visible {
-    outline: 2px solid var(--sd-focus);
-    outline-offset: 1px;
-  }
-
-  .sd-tab {
-    flex: 1 1 auto;
-    padding: 6px 8px;
-    border-radius: var(--sd-radius-inner);
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--sd-muted);
-    font-family: var(--sd-font-label);
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-  }
-
-  .sd-tab--active {
-    background: var(--sd-accent-soft);
-    border-color: var(--sd-accent-1);
-    color: var(--sd-accent-1);
   }
 
   .sd-drawer {

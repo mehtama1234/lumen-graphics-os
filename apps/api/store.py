@@ -9,6 +9,8 @@ from typing import Final
 from packages.core.c2pa import sign_c2pa_manifest
 from packages.core.crypto import sha256_bytes
 from packages.core.models import AssetCreateRequest, AssetKind, AssetRecord
+from packages.storage.cas import BlobStore, create_blob_store
+from packages.storage.interop_repository import InteropRepository
 
 _GOLDEN_ASSETS: Final[list[tuple[str, AssetKind, str, str]]] = [
     (
@@ -47,18 +49,33 @@ _GOLDEN_ASSETS: Final[list[tuple[str, AssetKind, str, str]]] = [
 class ContentAddressedAssetStore:
     """In-memory content-addressed asset registry keyed by payload_sha256."""
 
-    def __init__(self) -> None:
-        self._assets: dict[str, AssetRecord] = {}
-        self._seed_golden_assets()
+    def __init__(
+        self,
+        repository: InteropRepository | None = None,
+        blob_store: BlobStore | None = None,
+        *,
+        tenant_id: str = "local-demo",
+        seed_tenant_id: str | None = None,
+    ) -> None:
+        if not tenant_id or tenant_id == "unassigned":
+            raise ValueError("Asset store requires an assigned tenant scope.")
+        self._assets: dict[tuple[str, str], AssetRecord] = {}
+        self._repository = repository
+        self._blob_store = blob_store or create_blob_store()
+        self._tenant_id = tenant_id
+        if seed_tenant_id is not None:
+            if not seed_tenant_id or seed_tenant_id == "unassigned":
+                raise ValueError("Golden assets require an assigned demo tenant scope.")
+            self._seed_golden_assets(seed_tenant_id)
 
-    def _seed_golden_assets(self) -> None:
+    def _seed_golden_assets(self, tenant_id: str) -> None:
         for name, kind, payload_sha256, openusd_uri in _GOLDEN_ASSETS:
             manifest = sign_c2pa_manifest(
                 payload_sha256,
                 actions=["c2pa.created", "lumen.golden.seeded"],
                 metadata={"name": name, "kind": kind, "openusd_uri": openusd_uri},
             )
-            self._assets[payload_sha256] = AssetRecord(
+            record = AssetRecord(
                 asset_id=f"asset-{payload_sha256[:12]}",
                 name=name,
                 kind=kind,
@@ -66,14 +83,50 @@ class ContentAddressedAssetStore:
                 openusd_uri=openusd_uri,
                 c2pa_manifest=manifest,
             )
+            self._save(record, tenant_id=tenant_id)
 
-    def list_assets(self) -> list[AssetRecord]:
-        return list(self._assets.values())
+    def _save(self, record: AssetRecord, *, tenant_id: str) -> AssetRecord:
+        if self._repository is not None:
+            stored = self._repository.save_asset(
+                record.model_dump(mode="json"), tenant_id=tenant_id
+            )
+            record = AssetRecord.model_validate(stored)
+        self._assets[(tenant_id, record.payload_sha256)] = record
+        return record
 
-    def get_asset(self, payload_sha256: str) -> AssetRecord | None:
-        return self._assets.get(payload_sha256)
+    def list_assets(self, *, tenant_id: str | None = None) -> list[AssetRecord]:
+        resolved_tenant_id = tenant_id or self._tenant_id
+        if self._repository is not None:
+            return [
+                AssetRecord.model_validate(asset)
+                for asset in self._repository.list_assets(tenant_id=resolved_tenant_id)
+            ]
+        return [
+            record
+            for (stored_tenant, _digest), record in self._assets.items()
+            if stored_tenant == resolved_tenant_id
+        ]
 
-    def register_asset(self, request: AssetCreateRequest) -> AssetRecord:
+    def get_asset(
+        self, payload_sha256: str, *, tenant_id: str | None = None
+    ) -> AssetRecord | None:
+        resolved_tenant_id = tenant_id or self._tenant_id
+        if self._repository is not None:
+            asset = self._repository.get_asset(payload_sha256, tenant_id=resolved_tenant_id)
+            return AssetRecord.model_validate(asset) if asset is not None else None
+        return self._assets.get((resolved_tenant_id, payload_sha256))
+
+    def get_bytes(self, payload_sha256: str, *, tenant_id: str | None = None) -> bytes | None:
+        resolved_tenant_id = tenant_id or self._tenant_id
+        record = self.get_asset(payload_sha256, tenant_id=resolved_tenant_id)
+        if record is None:
+            return None
+        return self._blob_store.get_bytes(payload_sha256)
+
+    def register_asset(
+        self, request: AssetCreateRequest, *, tenant_id: str | None = None
+    ) -> AssetRecord:
+        resolved_tenant_id = tenant_id or self._tenant_id
         if request.content_base64 is not None:
             try:
                 raw_bytes = base64.b64decode(request.content_base64, validate=True)
@@ -85,6 +138,7 @@ class ContentAddressedAssetStore:
             raw_bytes = f"{request.name}:{request.kind}".encode()
 
         payload_sha256 = sha256_bytes(raw_bytes)
+        _digest, storage_uri = self._blob_store.put_bytes(raw_bytes)
         openusd_uri = (
             request.openusd_uri
             or f"usd://lumen/assets/{request.kind}/{payload_sha256[:12]}.usda"
@@ -96,6 +150,7 @@ class ContentAddressedAssetStore:
                 "name": request.name,
                 "kind": request.kind,
                 "openusd_uri": openusd_uri,
+                "storage_uri": storage_uri,
             },
         )
         record = AssetRecord(
@@ -104,7 +159,7 @@ class ContentAddressedAssetStore:
             kind=request.kind,
             payload_sha256=payload_sha256,
             openusd_uri=openusd_uri,
+            storage_uri=storage_uri,
             c2pa_manifest=manifest,
         )
-        self._assets[payload_sha256] = record
-        return record
+        return self._save(record, tenant_id=resolved_tenant_id)

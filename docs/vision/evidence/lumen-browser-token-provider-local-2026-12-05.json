@@ -1,0 +1,39 @@
+{
+  "evidence_id": "lumen-browser-token-provider-local-2026-12-05",
+  "evidence_type": "browser_oidc_access_token_forwarding_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Isolated dirty feature-branch snapshot; changes are uncommitted and unpublished."
+  },
+  "change": {
+    "files": [
+      "apps/web/src/api/client.ts",
+      "apps/web/src/__tests__/client.test.ts",
+      "docs/vision/TENANT-IDENTITY-CONTRACT.md"
+    ],
+    "summary": "Adds a host-injected access-token provider read on demand by REST and SSE calls. The client does not persist tokens or contain service credentials. Documents that browser WebSocket authentication requires a short-lived single-use ticket or same-origin BFF flow."
+  },
+  "verification": {
+    "install_command": "pnpm install --frozen-lockfile",
+    "install_result": "passed; 173 packages installed from the lockfile",
+    "test_command": "pnpm --filter web test -- --run src/__tests__/client.test.ts",
+    "test_result": "passed; 3 files, 18 tests (Vitest script runs the full web suite)",
+    "typecheck_command": "pnpm typecheck",
+    "typecheck_result": "passed; tsc --noEmit",
+    "build_command": "pnpm build && pnpm --filter web size",
+    "build_result": "passed; Vite production build succeeded; initial bundle 133.69 kB gzip against 150 kB budget; CSS 41.75 kB gzip against 48 kB budget",
+    "working_diff_check": "git diff --check passed"
+  },
+  "limitations": [
+    "No host application currently supplies a real OIDC token provider; live login and refresh are not verified.",
+    "Contact WebSocket has no safe browser authentication handoff yet. Requires a one-time ticket/BFF design and server implementation; bearer query parameters are prohibited.",
+    "No live OIDC issuer, hosted CI, PostgreSQL, or private object-store policy was exercised.",
+    "Evidence is from a dirty unpublished snapshot, not a clean published commit."
+  ],
+  "release_gate": "tenant_safe_browser_identity",
+  "release_status": "rest_and_sse_token_provider_verified_locally; websocket_ticket_and_live_identity_provider_open"
+}

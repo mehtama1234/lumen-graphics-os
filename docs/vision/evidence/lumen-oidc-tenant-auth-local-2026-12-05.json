@@ -1,0 +1,56 @@
+{
+  "evidence_id": "lumen-oidc-tenant-auth-local-2026-12-05",
+  "evidence_type": "local_oidc_tenant_authorization_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Isolated dirty feature-branch snapshot; no clean published revision is claimed."
+  },
+  "change": {
+    "files": [
+      "apps/api/auth.py",
+      "apps/api/main.py",
+      "apps/api/store.py",
+      "pyproject.toml",
+      "uv.lock",
+      "specs/contracts/openapi.yaml",
+      "specs/contracts/openapi.yaml",
+      "tests/unit/test_oidc_auth.py",
+      "tests/integration/test_oidc_tenant_api.py",
+      "tests/integration/test_api.py",
+      "docs/vision/TENANT-IDENTITY-CONTRACT.md",
+      "docs/vision/SIGHTLINE-INTEROP.md",
+      "docs/vision/ASSET-CAS.md"
+    ],
+    "summary": "Adds a fixed-issuer OIDC verifier using PyJWT/JWKS, verified tenant and scope claims, tenant-scoped asset and product lookups, separate service read/write credentials, strict-mode requirements for OIDC and HTTPS web origins, and OpenAPI security declarations. Demo fixtures are not seeded into strict production tenant scopes."
+  },
+  "verification": {
+    "environment": "CPython 3.12.14; PyJWT 2.15.1; cryptographic test keys generated locally",
+    "command": ".venv/bin/ruff check packages apps tests specs/acceptance && .venv/bin/mypy packages apps && .venv/bin/pytest -q specs/acceptance/test_invariants.py tests/ && git diff --check",
+    "ruff": "passed",
+    "mypy": "passed: 38 source files",
+    "python_suite": "86 passed, 1 skipped",
+    "skipped": "Postgres-backed integration skipped because LUMEN_TEST_POSTGRES_URL is not set.",
+    "diff_check": "passed",
+    "identity_assertions": [
+      "valid signed token resolves subject, tenant claim, and capabilities",
+      "wrong issuer, audience, expired token, invalid tenant, and missing subject are rejected",
+      "tenant-a and tenant-b cannot list or retrieve each other's asset metadata or bytes",
+      "product execution requires the signed product scope in strict mode",
+      "product asset resolution uses only the verified caller tenant",
+      "strict mode requires OIDC, HTTPS origins, explicit non-demo service tenant, and distinct asset read/write secrets"
+    ]
+  },
+  "limitations": [
+    "JWKS was stubbed in tests; no live OIDC issuer, key rotation, or tenant-claim policy was validated.",
+    "The Signal Desk browser app does not yet acquire or forward OIDC access tokens; a secure browser auth/BFF integration remains open.",
+    "Service credentials still bind to one configured tenant per deployment.",
+    "Product, asset, and interop behavior has local SQLite evidence only; live PostgreSQL migration, private bucket IAM, and hosted CI remain unverified.",
+    "The source snapshot is dirty and unpublished."
+  ],
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "oidc_and_tenant_routes_verified_with_local_signed_tokens;provider_and_browser_integration_open"
+}
