@@ -227,4 +227,35 @@ describe('Lumen Studio Shell & Provenance Inspector', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', tabs[1].id);
     expect(screen.getByTestId('gate-scorecard')).toBeInTheDocument();
   });
+
+  it('uses the shared Inspector Tabs keyboard behavior and labelled tab panel', () => {
+    const Harness = () => {
+      const [activeTab, setActiveTab] = useState<'provenance' | 'gates' | 'receipt'>('provenance');
+      return (
+        <ProvenanceInspector
+          open={false}
+          onClose={() => undefined}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          activeAssetSha={GOLDEN_ASSET_FALLBACKS.surface.input_sha256}
+          activeGateStatus="PASS"
+          gateEvaluations={[]}
+          bundle={SAMPLE_BUNDLE}
+          trace={SAMPLE_TRACE}
+        />
+      );
+    };
+    render(<Harness />);
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(3);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
+
+    expect(tabs[1]).toHaveFocus();
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', tabs[1].id);
+    expect(screen.getByTestId('gate-scorecard')).toBeInTheDocument();
+  });
 });
