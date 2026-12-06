@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lumen-graphics-os.local/specs/contracts/evidence-bundle.schema.json",
-  "title": "Lumen Graphics OS Deterministic Evidence Bundle (Sightline Interop v1.0.0)",
+  "title": "Lumen Graphics OS Product Evidence Bundle",
   "type": "object",
   "required": [
     "schema_version",

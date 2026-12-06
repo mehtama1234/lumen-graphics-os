@@ -1,0 +1,35 @@
+{
+  "evidence_id": "lumen-hosted-backend-postgres-ci-2026-12-05",
+  "evidence_type": "hosted_backend_acceptance_and_postgres_ci",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "pull_request": "https://github.com/mehtama1234/lumen-graphics-os/pull/1",
+    "published_commit": "64c25a43a7f3dcbb57a716084776bdf6bde94f62",
+    "branch": "codex/lumen-tenant-scoped",
+    "source_tree_clean_at_run": true
+  },
+  "hosted_run": {
+    "run_id": "47550894149",
+    "url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47550894149",
+    "backend_job_id": "145770112030",
+    "backend_job_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47550894149/job/145770112030",
+    "backend_job_status": "success",
+    "acceptance_command": "uv run --locked pytest specs/acceptance/test_invariants.py -v",
+    "acceptance_result": "13 passed",
+    "backend_command": "uv run --locked pytest tests/ -v",
+    "backend_result": "77 passed, including configured PostgreSQL 16 integration test; no skip",
+    "ruff_command": "uv run --locked ruff check packages apps specs/acceptance tests",
+    "ruff_result": "passed",
+    "mypy_command": "uv run --locked mypy --explicit-package-bases packages apps specs/acceptance tests",
+    "mypy_result": "passed"
+  },
+  "overall_run_status": "failure",
+  "frontend_job": {
+    "status": "failed_at_secret_preflight",
+    "exact_blocker": "SIGNAL_DESK_READ_TOKEN was empty; GitHub Actions logged the explicit error asking for the read-only repository secret. Node install and browser tests were skipped.",
+    "job_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47550894149/job/145770111886"
+  },
+  "release_gate": "hosted_backend_and_postgres",
+  "release_status": "backend_postgres_acceptance_ruff_mypy_green;hosted_frontend_waiting_for_private_dependency_secret"
+}

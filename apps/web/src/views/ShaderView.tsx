@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Checkbox } from '@mehtama1234/signal-desk-ui';
 import { isAbortError, streamShaderRelight } from '../api/client';
 import { GOLDEN_ASSET_FALLBACKS } from '../api/fixtures';
 import type { ProductResponse, ShaderProgressEvent } from '../api/types';
@@ -252,19 +253,16 @@ export const ShaderView: React.FC = () => {
             />
           </label>
 
-          <label className="lm-checkbox-row">
-            <input
-              type="checkbox"
-              checked={importanceSampling}
-              onChange={(e) => setImportanceSampling(e.target.checked)}
-              data-testid="shader-importance-toggle"
-            />
-            Importance Sampling
-          </label>
+          <Checkbox
+            label="Importance Sampling"
+            checked={importanceSampling}
+            onChange={(e) => setImportanceSampling(e.target.checked)}
+            data-testid="shader-importance-toggle"
+          />
 
-          <button
+          <Button
             type="button"
-            className="sd-btn sd-btn--primary"
+            variant="primary"
             disabled={streaming}
             data-testid="shader-relight-btn"
             onClick={() =>
@@ -282,7 +280,7 @@ export const ShaderView: React.FC = () => {
             }
           >
             {streaming ? 'Relighting...' : 'Stream Relight'}
-          </button>
+          </Button>
         </div>
 
         {error && <div className="lm-status-banner lm-status-banner--error">{error}</div>}

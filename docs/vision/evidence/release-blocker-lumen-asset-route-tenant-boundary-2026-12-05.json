@@ -1,0 +1,45 @@
+{
+  "evidence_id": "release-blocker-lumen-asset-route-tenant-boundary-2026-12-05",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "feat/unified-fleet-bridge-ui",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "review_type": "read_only_source_review"
+  },
+  "finding": {
+    "id": "LUMEN-ASSET-TENANT-BOUNDARY",
+    "severity": "release_blocker",
+    "status": "open",
+    "summary": "Asset listing and creation have no authentication or tenant scope, while metadata and object addressing are global by content digest.",
+    "evidence": [
+      {
+        "path": "apps/api/main.py",
+        "lines": "222-231",
+        "observation": "GET /v1/assets returns the shared asset index, and POST /v1/assets writes an asset, with neither route checking caller identity."
+      },
+      {
+        "path": "apps/api/main.py",
+        "lines": "233-240",
+        "observation": "Asset content retrieval checks a service capability, but the lookup is still global by digest rather than authorized against an owner or tenant."
+      },
+      {
+        "path": "packages/storage/interop_repository.py",
+        "lines": "263-310",
+        "observation": "The asset index uses payload_sha256 as its sole identity and has no tenant or owner key."
+      },
+      {
+        "path": "docs/vision/ASSET-CAS.md",
+        "lines": "19",
+        "observation": "The current documentation already states that adapters do not enforce tenant isolation."
+      }
+    ],
+    "impact": "An unauthenticated client can enumerate metadata and register content into the shared index/CAS. A valid asset-read service credential can retrieve any indexed digest. CORS origin filtering does not provide server-side authorization.",
+    "required_resolution": "Define an authenticated principal-to-tenant contract; apply authorization to list, create, and content routes; scope metadata queries and asset references to that tenant; preserve content-addressed integrity while preventing cross-tenant disclosure; test cross-tenant denial and authorized access. Keep golden fixtures explicitly classified as shared public/demo assets if they remain globally visible.",
+    "verification_state": "Source inspection only. No production claim or route security test is asserted by this record.",
+    "design_contract": "docs/vision/TENANT-IDENTITY-CONTRACT.md"
+  },
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "blocked_until_identity_and_scoping_contract_is_implemented_and_verified"
+}

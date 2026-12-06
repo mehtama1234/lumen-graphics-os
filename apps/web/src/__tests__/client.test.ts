@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isAbortError, streamShaderRelight } from '../api/client';
+import { createContactStreamUrl, fetchAssets, isAbortError, setAccessTokenProvider, streamShaderRelight } from '../api/client';
 import type {
   ProductResponse,
   ShaderProgressEvent,
@@ -98,7 +98,51 @@ function makeChunkedSseResponse(chunks: string[]): Response {
 }
 
 afterEach(() => {
+  setAccessTokenProvider(null);
   vi.restoreAllMocks();
+});
+
+describe('API access token provider', () => {
+  it('exchanges the host token for an opaque Contact stream ticket', async () => {
+    setAccessTokenProvider(() => 'host-owned-token');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ ticket: 'opaque-one-use-ticket', expires_in: 30 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    const url = await createContactStreamUrl();
+
+    expect(url).toContain('/v1/contact/stream?ticket=opaque-one-use-ticket');
+    const [, options] = vi.mocked(fetch).mock.calls[0] ?? [];
+    expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer host-owned-token');
+  });
+
+  it('adds a fresh provider token to REST requests without persisting it', async () => {
+    setAccessTokenProvider(vi.fn().mockResolvedValue('short-lived-user-token'));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+
+    await fetchAssets();
+
+    const [, options] = vi.mocked(fetch).mock.calls[0] ?? [];
+    expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer short-lived-user-token');
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('omits Authorization when the provider has no token', async () => {
+    const provider = vi.fn().mockResolvedValue(null);
+    setAccessTokenProvider(provider);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+
+    await fetchAssets();
+    expect(new Headers(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).has('Authorization')).toBe(false);
+    expect(provider).toHaveBeenCalledOnce();
+  });
 });
 
 describe('isAbortError', () => {

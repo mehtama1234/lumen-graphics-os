@@ -31,6 +31,9 @@ paths:
     get:
       summary: List content-addressed pinned assets (pre-seeded with 5 golden fixtures)
       operationId: listAssets
+      security:
+        - LumenAssetReadBearerAuth: []
+        - LumenOidcBearerAuth: []
       responses:
         "200":
           description: List of pinned assets
@@ -40,9 +43,14 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/AssetRecord"
+        "401": { description: Missing or invalid asset capability credential }
+        "503": { description: Asset capability credential is not configured }
     post:
       summary: Register and C2PA-sign a content-addressed geometry/material/scene asset
       operationId: createAsset
+      security:
+        - LumenAssetWriteBearerAuth: []
+        - LumenOidcBearerAuth: []
       requestBody:
         required: true
         content:
@@ -63,6 +71,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AssetRecord"
+        "401": { description: Missing or invalid asset capability credential }
+        "503": { description: Asset capability credential is not configured }
 
   /v1/research/trace/{product}:
     get:
@@ -89,6 +99,8 @@ paths:
     post:
       summary: Lumen Surface — Watertight mesh/SDF reconstruction and OpenPBR BRDF separation (Invariant 2)
       operationId: reconstructSurface
+      security:
+        - LumenOidcBearerAuth: []
       requestBody:
         required: true
         content:
@@ -110,10 +122,35 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProductResponse"
 
+  /v1/surface/procedural-csg:
+    post:
+      summary: Evaluate a sandboxed procedural CSG assembly under Surface geometry gates
+      operationId: evaluateProceduralCsg
+      security:
+        - LumenOidcBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProceduralCsgRequest"
+      responses:
+        "200":
+          description: AST, typed-mate connectivity, geometry gate, and canonical Evidence Bundle result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProceduralCsgResponse"
+        "401": { description: Missing or invalid bearer identity }
+        "403": { description: Verified identity lacks the lumen:products:run scope }
+        "422": { description: Request failed schema validation }
+
   /v1/contact/simulate:
     post:
       summary: Lumen Contact — Differentiable IPC/MPM contact-safe solver evaluation (Invariant 3)
       operationId: simulateContact
+      security:
+        - LumenOidcBearerAuth: []
       requestBody:
         required: true
         content:
@@ -136,10 +173,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProductResponse"
 
+  /v1/contact/stream-ticket:
+    post:
+      summary: Issue a single-use 30-second ticket for the browser Contact WebSocket
+      operationId: issueContactStreamTicket
+      security:
+        - LumenOidcBearerAuth: []
+      responses:
+        "200":
+          description: Opaque one-use ticket; only its SHA-256 digest is stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticket, expires_in]
+                properties:
+                  ticket: { type: string, minLength: 32 }
+                  expires_in: { type: integer, const: 30 }
+        "401": { description: Missing or invalid bearer identity }
+        "403": { description: Missing product scope or disallowed origin }
+
   /v1/shader/relight:
     post:
       summary: Lumen Shader — Progressive SSE relighting stream with importance sampling (Invariant 4)
       operationId: relightShaderStream
+      security:
+        - LumenOidcBearerAuth: []
       requestBody:
         required: true
         content:
@@ -158,6 +217,8 @@ paths:
     post:
       summary: Lumen Shader — Non-streaming JSON relighting evaluation (Invariant 4)
       operationId: evaluateShader
+      security:
+        - LumenOidcBearerAuth: []
       requestBody:
         required: true
         content:
@@ -176,6 +237,8 @@ paths:
     post:
       summary: Lumen Motion — Physics-constrained FK retargeting & 3D world-model loop anchoring (Invariant 5)
       operationId: retargetMotion
+      security:
+        - LumenOidcBearerAuth: []
       requestBody:
         required: true
         content:
@@ -201,6 +264,8 @@ paths:
     post:
       summary: Lumen Twin — OpenUSD/OpenPBR perceptual ΔE2000 & sim-to-real verification with Sightline interop (Invariant 6)
       operationId: verifyTwin
+      security:
+        - LumenOidcBearerAuth: []
       requestBody:
         required: true
         content:
@@ -226,7 +291,110 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProductResponse"
 
+  /v1/interop/sightline-graphics-chain:
+    post:
+      summary: Verify a Sightline Spatial envelope and run the five-stage Lumen graphics chain
+      security:
+        - LumenInteropBearerAuth: []
+        - LumenOidcBearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SightlineGraphicsChainRequest"
+      responses:
+        "200":
+          description: Stored or newly computed five-stage chain with source and child digest lineage
+          content:
+            application/json:
+              schema: { type: object, required: [source_bundle_sha256, steps, lineage] }
+        "401": { description: Missing or invalid service bearer credential }
+        "409": { description: Idempotency key reused with different parameters }
+        "422": { description: Invalid source Evidence Bundle or Spatial contract }
+        "503": { description: Service authentication is not configured }
+
+  /v1/interop/evidence-bundles/{bundle_sha256}:
+    get:
+      summary: Retrieve an immutable verified Evidence Bundle by digest
+      security:
+        - LumenEvidenceReadBearerAuth: []
+        - LumenOidcBearerAuth: []
+      parameters:
+        - name: bundle_sha256
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/SHA256" }
+      responses:
+        "200": { description: Canonical digest-verified Evidence Bundle, content: { application/json: { schema: { type: object } } } }
+        "401": { description: Missing or invalid service bearer credential }
+        "404": { description: Bundle not found }
+        "503": { description: Evidence-read credential is not configured }
+
+  /v1/assets/{payload_sha256}/content:
+    get:
+      summary: Retrieve immutable content-addressed asset bytes
+      security:
+        - LumenAssetReadBearerAuth: []
+        - LumenOidcBearerAuth: []
+      parameters:
+        - name: payload_sha256
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/SHA256" }
+      responses:
+        "200":
+          description: Asset bytes with a digest ETag and private immutable cache policy
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { description: Missing or invalid service bearer credential }
+        "502": { description: Stored bytes failed content-address verification }
+        "404": { description: Asset bytes not found }
+        "503": { description: Asset-read credential is not configured }
+
 components:
+  securitySchemes:
+    LumenInteropBearerAuth:
+      type: http
+      scheme: bearer
+      description: >-
+        Chain execution credential. Configure LUMEN_INTEROP_TOKEN and its overlap set
+        LUMEN_INTEROP_PREVIOUS_TOKENS. Sightline sends SIGHTLINE_TO_LUMEN_INTEROP_TOKEN.
+    LumenEvidenceReadBearerAuth:
+      type: http
+      scheme: bearer
+      description: >-
+        Evidence read credential. Configure LUMEN_EVIDENCE_READ_TOKEN and
+        LUMEN_EVIDENCE_READ_PREVIOUS_TOKENS. If unset, local-demo compatibility falls back to
+        the interop credential and overlap set.
+    LumenAssetReadBearerAuth:
+      type: http
+      scheme: bearer
+      description: >-
+        Asset-byte read credential. Configure LUMEN_ASSET_READ_TOKEN and
+        LUMEN_ASSET_READ_PREVIOUS_TOKENS. If unset, local-demo compatibility falls back to the
+        evidence-read credential, then the interop credential and corresponding overlap set.
+    LumenAssetWriteBearerAuth:
+      type: http
+      scheme: bearer
+      description: >-
+        Asset registration credential. Configure LUMEN_ASSET_WRITE_TOKEN and
+        LUMEN_ASSET_WRITE_PREVIOUS_TOKENS. Local demo can use the asset-read or interop
+        credential as a fallback; strict deployments require a distinct credential.
+    LumenOidcBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        OIDC access token verified against the configured issuer, audience, and JWKS URI.
+        It must contain a signed tenant_id claim and the route capability in scope or permissions.
+        Required environment: LUMEN_OIDC_ISSUER, LUMEN_OIDC_AUDIENCE, LUMEN_OIDC_JWKS_URI.
   schemas:
     SHA256:
       type: string
@@ -243,6 +411,51 @@ components:
         light_elevation_deg: { type: number, minimum: 0.0, maximum: 90.0, default: 35.0 }
         exposure: { type: number, minimum: -4.0, maximum: 4.0, default: 0.0 }
         max_bounces: { type: integer, minimum: 1, maximum: 16, default: 4 }
+
+    TypedMate:
+      type: object
+      required: [part_a, part_b, mate_type]
+      properties:
+        part_a: { type: string, minLength: 1 }
+        part_b: { type: string, minLength: 1 }
+        mate_type:
+          type: string
+          enum: [peg_in_socket, hinge_axis, planar_flush, coaxial]
+
+    ProceduralCsgRequest:
+      type: object
+      required: [input_sha256, csg_script, parts]
+      properties:
+        input_sha256: { $ref: "#/components/schemas/SHA256" }
+        csg_script: { type: string, minLength: 4, maxLength: 12000 }
+        parts:
+          type: array
+          minItems: 1
+          items: { type: string }
+        mates:
+          type: array
+          default: []
+          items: { $ref: "#/components/schemas/TypedMate" }
+        non_manifold_edges: { type: integer, minimum: 0, default: 0 }
+        brdf_energy_max: { type: number, minimum: 0.0, default: 0.92 }
+
+    ProceduralCsgResponse:
+      type: object
+      required: [gate_status, ast_safe, assembly_connected, script_sha256, evidence_bundle]
+      properties:
+        gate_status: { type: string, enum: [PASS, GATED_BLOCKED] }
+        ast_safe: { type: boolean }
+        assembly_connected: { type: boolean }
+        script_sha256: { $ref: "#/components/schemas/SHA256" }
+        evidence_bundle: { type: object, description: Canonical Evidence Bundle with claims disabled pending Meaning Review }
+
+    SightlineGraphicsChainRequest:
+      type: object
+      required: [sightline_bundle]
+      properties:
+        sightline_bundle: { type: object, description: Canonical Sightline Evidence Bundle including a pinned fleet-spatial-v1 or fleet-spatial-v2 contract }
+        views: { type: integer, minimum: 2, maximum: 64, default: 24 }
+        shader_spp: { type: integer, minimum: 4, maximum: 512, default: 64 }
 
     AssetRecord:
       type: object

@@ -1,0 +1,43 @@
+{
+  "evidence_id": "lumen-asset-route-auth-local-2026-12-05",
+  "evidence_type": "local_route_authorization_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Existing dirty feature-branch snapshot isolated from the shared checkout; this verification adds changes on top of that snapshot."
+  },
+  "change": {
+    "files": [
+      "apps/api/main.py",
+      "specs/contracts/openapi.yaml",
+      "tests/integration/test_api.py",
+      "docs/vision/SIGHTLINE-INTEROP.md"
+    ],
+    "summary": "Asset list, registration, and content routes require the configured asset capability. OpenAPI declares the same requirement. Anonymous calls and credentials scoped only for evidence reads are rejected."
+  },
+  "verification": {
+    "environment": "CPython 3.12.14; uv sync --locked --all-extras",
+    "command": ".venv/bin/ruff check apps/api/main.py tests/integration/test_api.py && .venv/bin/mypy apps/api/main.py && .venv/bin/pytest -q tests/integration/test_api.py && git diff --check",
+    "ruff": "passed",
+    "mypy": "passed: apps/api/main.py",
+    "api_integration": "21 passed",
+    "diff_check": "passed",
+    "coverage": [
+      "anonymous asset list rejected with 401",
+      "anonymous asset registration rejected with 401 and creates no indexed asset",
+      "anonymous content retrieval rejected with 401",
+      "evidence-read-only credential rejected on asset list and registration",
+      "authorized service asset capability can list, register, and retrieve content"
+    ]
+  },
+  "limitations": [
+    "This is local evidence from a dirty source snapshot, not a clean published commit or hosted CI run.",
+    "The asset credential still maps to one configured service principal; there is no OIDC identity, per-tenant membership lookup, or tenant-scoped asset index.",
+    "Production secret configuration, tenant-aware migration, private-bucket IAM, and cross-tenant denial tests remain open release gates."
+  ],
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "anonymous_asset_routes_closed; tenant_isolation_still_blocked"
+}

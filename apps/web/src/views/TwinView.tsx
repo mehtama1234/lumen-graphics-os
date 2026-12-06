@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Checkbox, Select, TextField } from '@mehtama1234/signal-desk-ui';
 import { isAbortError, verifyTwin } from '../api/client';
 import {
   GOLDEN_ASSET_FALLBACKS,
@@ -117,53 +118,36 @@ export const TwinView: React.FC = () => {
         </div>
 
         <div className="lm-controls-bar">
-          <label className="lm-checkbox-row">
-            <input
-              type="checkbox"
-              checked={foveatedRendering}
-              onChange={(e) => setFoveatedRendering(e.target.checked)}
-              data-testid="twin-foveated-toggle"
-            />
-            Foveated Rendering
-          </label>
+          <Checkbox
+            label="Foveated Rendering"
+            checked={foveatedRendering}
+            onChange={(e) => setFoveatedRendering(e.target.checked)}
+            data-testid="twin-foveated-toggle"
+          />
 
-          <label className="lm-checkbox-row">
-            <input
-              type="checkbox"
-              checked={domainRandomization}
-              onChange={(e) => setDomainRandomization(e.target.checked)}
-            />
-            Domain Randomization
-          </label>
+          <Checkbox
+            label="Domain Randomization"
+            checked={domainRandomization}
+            onChange={(e) => setDomainRandomization(e.target.checked)}
+          />
 
-          <label className="lm-field">
-            <span className="lm-field-label">Color Profile</span>
-            <select
-              className="sd-control"
-              value={colorProfile}
-              onChange={(e) => setColorProfile(e.target.value as ColorProfile)}
-            >
-              {COLOR_PROFILES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Color Profile"
+            options={COLOR_PROFILES.map((profile) => ({ value: profile, label: profile }))}
+            value={colorProfile}
+            onChange={(e) => setColorProfile(e.target.value as ColorProfile)}
+          />
 
-          <label className="lm-field">
-            <span className="lm-field-label">USD Layer Override</span>
-            <input
-              type="text"
-              className="sd-control"
-              value={usdLayerOverride}
-              onChange={(e) => setUsdLayerOverride(e.target.value)}
-            />
-          </label>
+          <TextField
+            label="USD Layer Override"
+            type="text"
+            value={usdLayerOverride}
+            onChange={(e) => setUsdLayerOverride(e.target.value)}
+          />
 
-          <button
+          <Button
             type="button"
-            className="sd-btn sd-btn--primary"
+            variant="primary"
             disabled={loading}
             data-testid="twin-run-btn"
             onClick={() =>
@@ -179,7 +163,7 @@ export const TwinView: React.FC = () => {
             }
           >
             {loading ? 'Verifying...' : 'Verify Twin'}
-          </button>
+          </Button>
         </div>
 
         {error && <div className="lm-status-banner lm-status-banner--error">{error}</div>}

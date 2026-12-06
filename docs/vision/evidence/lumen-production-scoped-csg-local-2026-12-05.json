@@ -1,0 +1,57 @@
+{
+  "evidence_id": "lumen-production-scoped-csg-local-2026-12-05",
+  "evidence_type": "production_runtime_and_product_route_auth_regression",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "183e3ea9ac29b1fb9dde6e17c912b2c7fd673e92",
+    "working_tree_dirty": false,
+    "snapshot_basis": "Clean implementation commit in isolated worktree; evidence ledger is added in the following commit."
+  },
+  "change": {
+    "files": [
+      "apps/api/main.py",
+      "tests/integration/test_oidc_tenant_api.py",
+      "docs/vision/TENANT-IDENTITY-CONTRACT.md"
+    ],
+    "summary": "Adds an explicit production runtime profile that forces strict scoped-credential mode and rejects an explicit attempt to disable it. Procedural CSG is now protected by the same verified lumen:products:run identity and scope check as the other product routes."
+  },
+  "verification": {
+    "environment": "CPython 3.12.14; uv locked dependencies with all extras",
+    "commands": [
+      "uv sync --locked --all-extras",
+      "uv run ruff check packages apps tests",
+      "uv run mypy packages apps",
+      "uv run pytest specs/acceptance/test_invariants.py tests/ -q",
+      "git diff --check"
+    ],
+    "ruff": "passed",
+    "mypy": "passed: 39 source files",
+    "python_suite": "91 passed, 1 skipped",
+    "skip_reason": "Postgres-backed integration test requires LUMEN_TEST_POSTGRES_URL, which is not set in this environment.",
+    "diff_check": "passed",
+    "auth_assertions": [
+      "anonymous procedural CSG request rejected with HTTP 401 in strict mode",
+      "validly signed OIDC principal without lumen:products:run rejected with HTTP 403",
+      "tenant-scoped OIDC principal with lumen:products:run reaches CSG evaluator and passes the existing geometry gate",
+      "production runtime enables scoped credentials when the enforcement flag is unset",
+      "production startup rejects LUMEN_ENFORCE_SCOPED_CREDENTIALS=false"
+    ],
+    "hosted_ci": {
+      "run_id": 47565497072,
+      "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47565497072",
+      "event": "pull_request",
+      "head_commit": "49d7f45e083d89d27e7550f574897672cf051131",
+      "backend_acceptance_postgres_ruff_mypy": "passed",
+      "frontend_playwright": "blocked_before_tests: Configure read access to the pinned Signal Desk package failed because SIGNAL_DESK_READ_TOKEN is not configured"
+    }
+  },
+  "limitations": [
+    "OIDC issuer/JWKS was stubbed with a local generated signing key; live issuer policy, rotation, and authoritative tenant membership remain deployment prerequisites.",
+    "The isolated local suite skipped PostgreSQL because LUMEN_TEST_POSTGRES_URL was not configured; the hosted backend run supplied PostgreSQL and passed its full integration job.",
+    "Frontend typecheck/build/Playwright remain unverified until the repository owner configures SIGNAL_DESK_READ_TOKEN."
+  ],
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "production_route_auth_and_hosted_backend_verified_frontend_gate_and_live_identity_validation_open"
+}

@@ -6,13 +6,9 @@ export type GateStatus =
   | 'CALIBRATION_REQUIRED'
   | 'SAFE_HOLD';
 
-export type FundamentalLimit =
-  | 'information'
-  | 'waiting_or_movement'
-  | 'feedback_or_delay'
-  | 'sample_support'
-  | 'boundary_constraint'
-  | 'incentive_or_proxy_gap';
+import type { FundamentalLimit as SharedFundamentalLimit, WhyLadder as SharedWhyLadder } from '@mehtama1234/signal-desk-ui/vision';
+
+export type FundamentalLimit = SharedFundamentalLimit;
 
 export type ReviewStatus =
   | 'draft_awaiting_meaning_review'
@@ -115,12 +111,12 @@ export interface ProductResponse {
 }
 
 export interface WhyLadder {
-  what_changed: string;
-  why_it_helps: string;
-  why_that_matters: string;
+  what_changed: SharedWhyLadder['whatChanged'];
+  why_it_helps: SharedWhyLadder['whyItHelps'];
+  why_that_matters: SharedWhyLadder['whyThatMatters'];
   fundamental_limit: FundamentalLimit | string;
-  simple_picture: string;
-  disproof_test: string;
+  simple_picture: SharedWhyLadder['simplePicture'];
+  disproof_test: SharedWhyLadder['disproofTest'];
 }
 
 export interface ResearchPillar {

@@ -1,0 +1,39 @@
+/* Map Lumen's established semantic names to Signal Desk's public design tokens.
+   The palette remains owned by the shared package; this file contains aliases only. */
+@layer sd.tokens, sd.components, sd.boards;
+
+@layer sd.tokens {
+  :root {
+    --sd-bg: var(--page);
+    --sd-surface: var(--paper);
+    --sd-surface-alt: var(--sand);
+    --sd-border: var(--line);
+    --sd-border-strong: var(--line-strong);
+    --sd-ink: var(--ink);
+    --sd-muted: var(--muted);
+    --sd-accent-1: var(--rust);
+    --sd-accent-2: var(--espresso);
+    --sd-accent-3: var(--peach);
+    --sd-accent-soft: var(--peach-soft);
+    --sd-on-accent: var(--on-rust);
+    --sd-danger: var(--hold);
+    --sd-danger-bg: var(--hold-wash);
+    --sd-ok: var(--cat-1);
+    --sd-ok-bg: var(--paper);
+    --sd-warn: var(--rust-dark);
+    --sd-warn-bg: var(--peach-soft);
+    --sd-focus: var(--focus);
+    --sd-shadow-float: var(--shadow-float);
+    --sd-font-display: var(--font-display);
+    --sd-font-body: var(--font-body);
+    --sd-font-label: var(--font-label);
+    --sd-font-mono: var(--font-mono);
+    --sd-space-1: var(--space-1);
+    --sd-space-2: var(--space-2);
+    --sd-space-3: var(--space-3);
+    --sd-space-4: var(--space-4);
+    --sd-radius: var(--radius);
+    --sd-radius-inner: var(--radius-inner);
+    --sd-radius-pill: var(--radius-pill);
+  }
+}

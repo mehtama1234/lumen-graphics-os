@@ -1,0 +1,48 @@
+{
+  "evidence_id": "lumen-dirty-snapshot-local-release-gates-2026-12-05",
+  "evidence_type": "local_dirty_source_snapshot",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "feat/unified-fleet-bridge-ui",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "dirty_paths_at_capture": 48,
+    "snapshot_file_count": 154,
+    "snapshot_manifest_sha256": "b7d1e556d0f3f9dc17e9ff4279505e5ebd60e785184ae9368ff883f98d51a82e",
+    "manifest_scope": "sorted relative paths and file-content SHA-256 values; excludes Git metadata, dependencies, test/build outputs and Python caches"
+  },
+  "verification": {
+    "python": {
+      "runtime": "CPython 3.12.14",
+      "lockfile": "uv.lock; uv sync --locked --all-extras passed",
+      "ruff": "passed: ruff check packages apps tests specs/acceptance",
+      "mypy": "passed: 37 source files",
+      "invariant_acceptance": "13 passed",
+      "python_suite": "55 passed, 1 skipped; Postgres case skipped because LUMEN_TEST_POSTGRES_URL was not set"
+    },
+    "frontend": {
+      "lockfile": "pnpm-lock.yaml; frozen install and package-manager lock integrity passed",
+      "package_manager": "pnpm 12.21.0",
+      "typecheck": "passed",
+      "unit_tests": "16 passed",
+      "production_build": "passed",
+      "gzip_budget": {
+        "initial_js_kib": 133.64,
+        "initial_js_cap_kib": 150,
+        "initial_css_kib": 41.75,
+        "initial_css_cap_kib": 48
+      },
+      "playwright_e2e": "12 passed"
+    },
+    "diff_check": "git diff --check passed",
+    "shared_services": "all six visual-graphics-fleet containers remained running; API and Postgres containers healthy"
+  },
+  "limitations": [
+    "This snapshot contains uncommitted source changes and is not evidence from a published clean commit or clean clone.",
+    "The opt-in Postgres integration test was not run in this snapshot because no isolated test URL was provided.",
+    "Hosted CI requires SIGNAL_DESK_READ_TOKEN; the configured CI guard failed closed when it was missing, so hosted fleet/frontend gates remain pending.",
+    "The local E2E server used deterministic mock behavior; this does not establish production GPU rendering or operational reliability."
+  ],
+  "release_status": "partial_local_evidence_only"
+}

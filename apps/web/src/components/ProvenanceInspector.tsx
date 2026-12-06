@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Button, Tabs } from '@mehtama1234/signal-desk-ui';
 import type {
   EvidenceBundle,
   GateEvaluation,
@@ -72,60 +73,8 @@ export const ProvenanceInspector: React.FC<ProvenanceInspectorProps> = ({
     }
   };
 
-  return (
+  const inspectorContent = (
     <>
-      <div
-        className={`lm-drawer-backdrop ${open ? 'lm-drawer-backdrop--open' : ''}`}
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <aside
-        className={`lm-inspector ${open ? 'lm-inspector--open' : ''}`}
-        aria-label="Provenance and SIGGRAPH 2026 Research Inspector"
-        data-testid="inspector-drawer"
-      >
-        <div className="lm-inspector-header-mobile">
-          <span className="sd-eyebrow">Provenance Inspector</span>
-          <button
-            type="button"
-            className="sd-btn sd-btn--sm"
-            onClick={onClose}
-            data-testid="inspector-close-btn"
-          >
-            Close
-          </button>
-        </div>
-
-        <div className="lm-tab-strip" role="tablist" aria-label="Inspector Tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'provenance'}
-            className={`sd-tab ${activeTab === 'provenance' ? 'sd-tab--active' : ''}`}
-            onClick={() => onTabChange('provenance')}
-          >
-            Provenance &amp; MML
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'gates'}
-            className={`sd-tab ${activeTab === 'gates' ? 'sd-tab--active' : ''}`}
-            onClick={() => onTabChange('gates')}
-          >
-            Gate Scorecard
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'receipt'}
-            className={`sd-tab ${activeTab === 'receipt' ? 'sd-tab--active' : ''}`}
-            onClick={() => onTabChange('receipt')}
-          >
-            Research Receipt
-          </button>
-        </div>
-
         {activeTab === 'provenance' && (
           <section className="sd-drawer" aria-label="Provenance and 5-Rung Why-Ladder">
             <span className="sd-eyebrow">Evidence Bundle &amp; C2PA Lock</span>
@@ -196,15 +145,18 @@ export const ProvenanceInspector: React.FC<ProvenanceInspectorProps> = ({
 
             <div className="lm-asset-header">
               <span className="sd-eyebrow">Canonical Evidence Bundle JSON</span>
-              <button
+              <Button
                 type="button"
-                className="sd-btn sd-btn--sm"
+                variant="secondary"
+                size="sm"
                 onClick={() => void handleCopyJson()}
               >
                 {copied ? 'Copied' : 'Copy JSON'}
-              </button>
+              </Button>
             </div>
-            <pre className="sd-code lm-json-preview">{bundleJson}</pre>
+            <pre className="sd-code lm-json-preview" tabIndex={0} aria-label="Evidence Bundle JSON">
+              {bundleJson}
+            </pre>
           </section>
         )}
 
@@ -305,6 +257,48 @@ export const ProvenanceInspector: React.FC<ProvenanceInspectorProps> = ({
             )}
           </section>
         )}
+    </>
+  );
+  const inspectorTabs = [
+    { id: 'provenance', label: 'Provenance & MML', content: inspectorContent },
+    { id: 'gates', label: 'Gate Scorecard', content: inspectorContent },
+    { id: 'receipt', label: 'Research Receipt', content: inspectorContent },
+  ];
+
+  return (
+    <>
+      <div
+        className={`lm-drawer-backdrop ${open ? 'lm-drawer-backdrop--open' : ''}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <aside
+        className={`lm-inspector ${open ? 'lm-inspector--open' : ''}`}
+        aria-label="Provenance and SIGGRAPH 2026 Research Inspector"
+        data-testid="inspector-drawer"
+      >
+        <div className="lm-inspector-header-mobile">
+          <span className="sd-eyebrow">Provenance Inspector</span>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onClose}
+            data-testid="inspector-close-btn"
+          >
+            Close
+          </Button>
+        </div>
+
+        <Tabs
+          tabs={inspectorTabs}
+          label="Inspector Tabs"
+          value={activeTab}
+          onChange={(id) => {
+            if (id === 'provenance' || id === 'gates' || id === 'receipt') onTabChange(id);
+          }}
+          className="lm-inspector-tabs sd-tabs--bare"
+        />
       </aside>
     </>
   );

@@ -1,0 +1,57 @@
+{
+  "evidence_id": "lumen-published-clean-clone-backend-2026-12-05",
+  "evidence_type": "published_clean_clone_backend_release_verification",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "2a093cc58517bae84c970c494efb3ad93b4292dc",
+    "working_tree_dirty": false,
+    "clone_depth": 1
+  },
+  "verification": {
+    "environment": "CPython 3.12.14",
+    "commands": [
+      "git clone --quiet --depth 1 --single-branch --branch codex/lumen-tenant-scoped https://github.com/mehtama1234/lumen-graphics-os.git /dev/shm/lumen-current-clean-clone",
+      "uv sync --locked --all-extras",
+      "LUMEN_TEST_POSTGRES_URL=postgresql://postgres:lumen-test-password@127.0.0.1:32798/postgres uv run pytest specs/acceptance/test_invariants.py tests/ -q",
+      "uv run ruff check packages apps specs/acceptance tests",
+      "uv run mypy --explicit-package-bases packages apps specs/acceptance tests",
+      "git diff --check"
+    ],
+    "python_suite": "95 passed, no skipped tests",
+    "postgres": "PostgreSQL 16.16; disposable service container and isolated test schema",
+    "ruff": "passed",
+    "mypy": "passed: 51 source files",
+    "csg_openapi_parity": "The full test suite includes assertions that the procedural CSG operation is documented, requires LumenOidcBearerAuth, and references the request/response schemas.",
+    "diff_check": "passed",
+    "worktree": "clean before and after locked verification",
+    "oidc_interop_isolation": "signed tenant A cannot read tenant B evidence; same idempotency key isolates by verified tenant; spoofed X-Tenant-Id is ignored"
+  },
+  "hosted_ci_cross_check": {
+    "run_id": 47569601922,
+    "run_url": "https://github.com/mehtama1234/lumen-graphics-os/actions/runs/47569601922",
+    "source_commit": "93ed13644ad72c2f4e5af8c1c922093210db83de",
+    "tested_commit_contains_clean_clone_source": "2a093cc58517bae84c970c494efb3ad93b4292dc",
+    "acceptance_invariants": "13 passed",
+    "backend_tests": "82 passed, including PostgreSQL interop integration and PostgreSQL OIDC cross-tenant API regression",
+    "ruff": "passed",
+    "mypy": "passed",
+    "frontend": "stopped before dependency installation and tests because SIGNAL_DESK_READ_TOKEN is unavailable"
+  },
+  "coverage": [
+    "anonymous procedural CSG is rejected in strict mode",
+    "OIDC interop evidence reads and idempotency replays are isolated by signed tenant membership on PostgreSQL 16.16",
+    "an OIDC principal missing lumen:products:run is rejected",
+    "an authorized tenant with lumen:products:run reaches the existing CSG gate",
+    "production runtime enables strict credentials by default",
+    "production startup rejects explicit scoped-credential disable"
+  ],
+  "limitations": [
+    "No local PostgreSQL endpoint was configured; hosted CI passed its PostgreSQL-backed backend job for the published branch head.",
+    "Hosted frontend typecheck/build/Playwright did not run because private Signal Desk package access is blocked by the missing repository secret.",
+    "Live identity provider, authoritative tenant membership, private bucket IAM, TLS/mTLS, and production deployment remain unverified."
+  ],
+  "release_gate": "tenant_safe_boundaries",
+  "release_status": "published_clean_clone_and_hosted_backend_verified_frontend_and_deployment_open"
+}

@@ -1,0 +1,44 @@
+{
+  "evidence_id": "lumen-one-command-offline-demo-local-2026-12-05",
+  "evidence_type": "one_command_zero_gpu_local_demo_smoke",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "146ed3ed5d97262c38744ce3c7b258290cd9c895",
+    "working_tree_dirty": false,
+    "clone_depth": 1,
+    "snapshot_basis": "Fresh shallow clone of the published codex/lumen-tenant-scoped branch; launcher source is committed at 4c1dc4d."
+  },
+  "change": {
+    "files": ["scripts/demo.sh", "README.md"],
+    "summary": "Adds a single launcher that syncs locked Python and pnpm dependencies, starts the mock API and Vite studio on loopback, and tears both down on Ctrl-C. The demo runtime uses the deterministic mock worker and has no GPU or external service dependency. First-time dependency downloads can require network access if local caches are empty."
+  },
+  "verification": {
+    "commands": [
+      "git clone --quiet --depth 1 --single-branch --branch codex/lumen-tenant-scoped https://github.com/mehtama1234/lumen-graphics-os.git /dev/shm/lumen-demo-clean-clone",
+      "./scripts/demo.sh",
+      "UV_OFFLINE=1 npm_config_offline=true ./scripts/demo.sh",
+      ".venv/bin/python - <<'PY'\nimport json\nfrom urllib.request import urlopen\napi = json.load(urlopen('http://127.0.0.1:8000/v1/health', timeout=3))\nweb = urlopen('http://127.0.0.1:5173/', timeout=3).read().decode()\nassert api['status'] == 'ok' and api['worker_mode'] == 'mock'\nassert '<div id=\"root\">' in web\nprint(f\"API healthy in {api['worker_mode']} mode; studio returned HTTP 200\")\nPY",
+      "bash -n scripts/demo.sh",
+      "git diff --check"
+    ],
+    "startup_result": "From the fresh clone, the regular launcher reused 173 cached pnpm packages and downloaded 0. A second launch with UV_OFFLINE=1 and npm_config_offline=true verified cached dependency setup without network access; the mock API and Vite studio started both times.",
+    "pnpm_version_used": "11.25.0 (environment fallback); repository packageManager pin is 12.21.0",
+    "pinned_pnpm_bootstrap": "COREPACK_HOME=/dev/shm/lumen-corepack-home corepack pnpm --version could not retrieve pnpm 12.21.0 because registry.npmjs.org was unreachable from this environment.",
+    "smoke_command": ".venv/bin/python - <<'PY'\nimport json\nfrom urllib.request import urlopen\napi = json.load(urlopen('http://127.0.0.1:8000/v1/health', timeout=3))\nweb = urlopen('http://127.0.0.1:5173/', timeout=3).read().decode()\nassert api['status'] == 'ok' and api['worker_mode'] == 'mock'\nassert '<div id=\"root\">' in web\nprint(f\"API healthy in {api['worker_mode']} mode; studio returned HTTP 200\")\nPY",
+    "smoke_result": "API healthy in mock mode; studio returned HTTP 200",
+    "shutdown_result": "Ctrl-C exited the launcher with 130 and Uvicorn logged a clean shutdown",
+    "script_syntax": "bash -n scripts/demo.sh passed",
+    "diff_check": "git diff --check passed"
+  },
+  "limitations": [
+    "Dependency bootstrap may need network access on an empty package cache; the running demo itself is local-only.",
+    "Ports 8000 and 5173 must be available.",
+    "The network-disabled run used a warm local package cache; cold-cache dependency provisioning has not been demonstrated.",
+    "The demo was smoke-tested with pnpm 11.25.0, not the repository-pinned pnpm 12.21.0; the exact pinned local launcher path remains unverified.",
+    "No hosted CI job currently runs the interactive demo launcher."
+  ],
+  "release_gate": "reproducible_zero_gpu_offline_demo",
+  "release_status": "published_clean_clone_warm_cache_offline_demo_verified;exact_pnpm_pin_cold_cache_and_hosted_demo_ci_open"
+}

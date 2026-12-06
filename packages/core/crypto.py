@@ -5,11 +5,25 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from pathlib import Path
 from typing import Any
+
+import jsonschema
 
 from packages.core.models import FUNDAMENTAL_LIMITS, SHA256_PATTERN, EvidenceBundle
 
 _SHA256_RE = re.compile(SHA256_PATTERN)
+CANONICAL_EVIDENCE_BUNDLE_SCHEMA = json.loads(
+    (
+        Path(__file__).resolve().parents[2]
+        / "specs"
+        / "contracts"
+        / "canonical-evidence-bundle.schema.json"
+    ).read_text(encoding="utf-8")
+)
+_CANONICAL_EVIDENCE_BUNDLE_VALIDATOR = jsonschema.Draft202012Validator(
+    CANONICAL_EVIDENCE_BUNDLE_SCHEMA
+)
 
 
 def is_valid_sha256(value: Any) -> bool:
@@ -79,10 +93,15 @@ def verify_evidence_bundle(bundle: EvidenceBundle | dict[str, Any]) -> tuple[boo
         errors.append("c2pa_verified must be a boolean")
 
     siggraph_trace = doc.get("siggraph_trace")
-    if not isinstance(siggraph_trace, dict):
-        errors.append("Missing or invalid siggraph_trace object")
-    elif not is_valid_sha256(siggraph_trace.get("source_sha256")):
-        errors.append("Invalid siggraph_trace.source_sha256")
+    cvpr_trace = doc.get("cvpr_trace")
+    if isinstance(siggraph_trace, dict):
+        if not is_valid_sha256(siggraph_trace.get("source_sha256")):
+            errors.append("Invalid siggraph_trace.source_sha256")
+    elif isinstance(cvpr_trace, dict):
+        if not all(isinstance(cvpr_trace.get(key), str) and cvpr_trace[key] for key in ("pillar", "subtheme", "lab_receipt")):
+            errors.append("Invalid cvpr_trace provenance object")
+    else:
+        errors.append("Missing or invalid research trace object")
 
     expected = compute_bundle_sha256(doc)
     actual = doc.get("bundle_sha256")
@@ -90,3 +109,17 @@ def verify_evidence_bundle(bundle: EvidenceBundle | dict[str, Any]) -> tuple[boo
         errors.append(f"bundle_sha256 mismatch: expected {expected}, got {actual}")
 
     return len(errors) == 0, errors
+
+
+def verify_canonical_evidence_bundle(
+    bundle: EvidenceBundle | dict[str, Any],
+) -> tuple[bool, list[str]]:
+    """Validate the platform-neutral Evidence Bundle envelope and provenance shape."""
+    if isinstance(bundle, EvidenceBundle):
+        doc = bundle.model_dump(mode="json", exclude_none=True)
+    else:
+        doc = {key: value for key, value in bundle.items() if value is not None}
+    errors = sorted(
+        error.message for error in _CANONICAL_EVIDENCE_BUNDLE_VALIDATOR.iter_errors(doc)
+    )
+    return not errors, errors

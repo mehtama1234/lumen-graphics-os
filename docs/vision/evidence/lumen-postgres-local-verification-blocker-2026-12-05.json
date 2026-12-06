@@ -1,0 +1,23 @@
+{
+  "evidence_id": "lumen-postgres-local-verification-blocker-2026-12-05",
+  "evidence_type": "local_postgres_integration_attempt",
+  "date_utc": "2026-12-05",
+  "source": {
+    "repository": "mehtama1234/lumen-graphics-os",
+    "branch": "codex/lumen-tenant-scoped",
+    "head_commit": "3d48a2d81c992d34fe869361601931e43ef1ec88",
+    "working_tree_dirty": true,
+    "snapshot_basis": "Isolated dirty feature-branch snapshot; changes are uncommitted and unpublished."
+  },
+  "attempt": {
+    "command": "docker run --detach --rm --name lumen-goal-postgres --publish 127.0.0.1:55432:5432 --env POSTGRES_USER=lumen --env POSTGRES_PASSWORD=lumen --env POSTGRES_DB=lumen_test postgres:16",
+    "result": "failed with Docker daemon 'no space left on device' while registering a Postgres image layer; no test database container was created and no running fleet container or volume was changed",
+    "followup": "The just-downloaded postgres:16 tag was absent/unreferenced after failure. A safe docker image rm attempt reported no such image (the failed layer was not registered). Docker reports existing fleet images, volumes and build cache; no broad prune was run."
+  },
+  "existing_ci_path": {
+    "configuration": ".github/workflows/ci.yml starts an isolated postgres:16 service, sets LUMEN_TEST_POSTGRES_URL, and requires it before running tests.",
+    "status": "Configured but not executed on GitHub because there is no clean published commit yet."
+  },
+  "release_gate": "postgres_migration_and_interop_integration",
+  "release_status": "local_runtime_blocked_by_docker_daemon_storage;hosted_service_configured_but_pending"
+}
