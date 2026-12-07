@@ -137,6 +137,9 @@ class ContentAddressedAssetStore:
         else:
             raw_bytes = f"{request.name}:{request.kind}".encode()
 
+        if len(raw_bytes) > 20_000_000:
+            raise ValueError("Asset payload exceeds the 20 MB upload limit.")
+
         payload_sha256 = sha256_bytes(raw_bytes)
         _digest, storage_uri = self._blob_store.put_bytes(raw_bytes)
         openusd_uri = (
@@ -151,6 +154,7 @@ class ContentAddressedAssetStore:
                 "kind": request.kind,
                 "openusd_uri": openusd_uri,
                 "storage_uri": storage_uri,
+                **({"declared_source_type": request.declared_source_type} if request.declared_source_type else {}),
             },
         )
         record = AssetRecord(

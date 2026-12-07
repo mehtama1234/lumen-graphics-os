@@ -16,6 +16,7 @@ export type ReviewStatus =
   | 'rejected';
 
 export type AssetKind = 'mesh' | 'material' | 'scene' | 'motion' | 'twin' | 'raw';
+export type AssetSourceType = 'public' | 'company' | 'reading' | 'illustrative';
 
 export type ColorProfile = 'sRGB' | 'DisplayP3' | 'ACEScg' | 'Rec2020';
 
@@ -56,6 +57,7 @@ export interface CreateAssetRequest {
   content_base64?: string;
   payload_text?: string;
   openusd_uri?: string;
+  declared_source_type?: AssetSourceType;
 }
 
 export interface SiggraphTrace {

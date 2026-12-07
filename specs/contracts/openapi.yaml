@@ -59,11 +59,12 @@ paths:
               type: object
               required: [name, kind]
               properties:
-                name: { type: string, minLength: 1 }
+                name: { type: string, minLength: 1, maxLength: 240 }
                 kind: { type: string, enum: [mesh, material, scene, motion, twin, raw] }
-                content_base64: { type: string }
-                payload_text: { type: string }
+                content_base64: { type: string, maxLength: 26666668, description: "Base64 encoded payload with a 20 MB decoded limit" }
+                payload_text: { type: string, maxLength: 20000000 }
                 openusd_uri: { type: string }
+                declared_source_type: { type: string, enum: [public, company, reading, illustrative], description: "Operator-declared provenance category; this declaration is not independently verified." }
       responses:
         "201":
           description: Asset pinned and C2PA signed
