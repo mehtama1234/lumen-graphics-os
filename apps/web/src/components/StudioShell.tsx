@@ -2,13 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@mehtama1234/signal-desk-ui';
+import { FileUpload } from '@mehtama1234/signal-desk-ui/inputs';
+import type { UploadedFile } from '@mehtama1234/signal-desk-ui/inputs';
 import {
   createAsset,
   fetchAssets,
   fetchHealth,
   fetchResearchTrace,
 } from '../api/client';
-import type { AssetKind, ProductName } from '../api/types';
+import type { AssetKind, AssetSourceType, ProductName } from '../api/types';
 import { useStudioStore } from '../store/useStudioStore';
 import { ProvenanceInspector, gatePillClass } from './ProvenanceInspector';
 
@@ -46,6 +48,8 @@ function productFromPathname(pathname: string): ProductName {
 export const StudioShell: React.FC = () => {
   const location = useLocation();
   const [pinCounter, setPinCounter] = useState(1);
+  const [uploadFiles, setUploadFiles] = useState<UploadedFile[]>([]);
+  const [uploadNotice, setUploadNotice] = useState('');
 
   const {
     theme,
@@ -118,6 +122,29 @@ export const StudioShell: React.FC = () => {
     },
   });
 
+  const uploadAsset = async (upload: UploadedFile) => {
+    if (!upload.file || !upload.type) return;
+    setUploadNotice('');
+    setUploadFiles((current) => current.map((item) => item.id === upload.id ? { ...item, status: 'uploading', progress: 20 } : item));
+    try {
+      const encoded = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('The file could not be read.'));
+        reader.onload = () => resolve(String(reader.result).split(',', 2)[1] ?? '');
+        reader.readAsDataURL(upload.file as File);
+      });
+      const ext = upload.name.split('.').pop()?.toLowerCase() ?? '';
+      const kind: AssetKind = ext === 'obj' ? 'mesh' : ['usda', 'usdc', 'usd', 'usdz', 'glb', 'gltf'].includes(ext) ? 'scene' : 'raw';
+      const record = await createAsset({ name: upload.name, kind, content_base64: encoded, declared_source_type: upload.type as AssetSourceType });
+      addAsset(record);
+      selectAssetSha(record.payload_sha256);
+      setUploadNotice(`${record.name} saved · ${record.payload_sha256.slice(0, 12)} · ${upload.type} declared`);
+      setUploadFiles((current) => current.filter((item) => item.id !== upload.id));
+    } catch (error) {
+      setUploadFiles((current) => current.map((item) => item.id === upload.id ? { ...item, status: 'rejected', why: error instanceof Error ? error.message : 'Upload failed. Check backend connection and sign-in.' } : item));
+    }
+  };
+
   return (
     <div className="lm-shell">
       <header className="lm-topbar">
@@ -128,8 +155,7 @@ export const StudioShell: React.FC = () => {
           <div className="lm-brand-text">
             <h1 className="lm-brand-title">Lumen Studio</h1>
             <span className="lm-brand-sub" data-testid="topbar-worker-mode">
-              Graphics OS · {healthQuery.data?.worker_mode ?? 'mock'} worker · v
-              {healthQuery.data?.version ?? '0.1.0'}
+              Graphics OS · {healthQuery.data ? `${healthQuery.data.worker_mode} worker · v${healthQuery.data.version}` : healthQuery.isLoading ? 'connecting to backend…' : 'backend unavailable'}
             </span>
           </div>
         </div>
@@ -214,6 +240,14 @@ export const StudioShell: React.FC = () => {
                 {pinAssetMutation.isPending ? 'Pinning...' : '+ Pin Asset'}
               </Button>
             </div>
+            <p className="sd-body-sm">Upload to the tenant-scoped backend CAS. Source category is operator-declared and included in the signed provenance manifest.</p>
+            <FileUpload accept={['png', 'jpg', 'jpeg', 'webp', 'usda', 'usdc', 'usd', 'usdz', 'obj', 'glb', 'gltf']} maxMB={20} files={uploadFiles}
+              onAdd={(added) => { setUploadFiles((current) => [...current, ...added]); added.filter((item) => item.status !== 'rejected').forEach((item) => void uploadAsset(item)); }}
+              onRemove={(id) => setUploadFiles((current) => current.filter((item) => item.id !== id))}
+              onRetype={(id, type) => setUploadFiles((current) => current.map((item) => item.id === id ? { ...item, type } : item))}
+              zoneNote="Files up to 20 MB are stored in the backend content-addressed asset store." />
+            {uploadNotice && <p role="status" className="sd-body-sm">{uploadNotice}</p>}
+            {assetsQuery.isError && <p role="status" className="sd-body-sm">Backend asset service is unavailable. Check your connection or sign-in.</p>}
             <ul className="lm-asset-list" data-testid="asset-queue">
               {assets.map((asset) => {
                 const isActive = asset.payload_sha256 === activeAssetSha;

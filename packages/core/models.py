@@ -11,6 +11,7 @@ SHA256Str = Annotated[str, Field(pattern=SHA256_PATTERN)]
 
 ProductName = Literal["surface", "contact", "shader", "motion", "twin"]
 AssetKind = Literal["mesh", "material", "scene", "motion", "twin", "raw"]
+AssetSourceType = Literal["public", "company", "reading", "illustrative"]
 FundamentalLimit = Literal[
     "information",
     "waiting_or_movement",
@@ -111,11 +112,12 @@ class GateEvaluation(BaseModel):
 class AssetCreateRequest(BaseModel):
     """Request payload for POST /v1/assets."""
 
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=240)
     kind: AssetKind
-    content_base64: str | None = None
-    payload_text: str | None = None
+    content_base64: str | None = Field(default=None, max_length=26_666_668)
+    payload_text: str | None = Field(default=None, max_length=20_000_000)
     openusd_uri: str | None = Field(default=None, pattern=r"^usd://\S+$")
+    declared_source_type: AssetSourceType | None = None
 
 
 class AssetRecord(BaseModel):
