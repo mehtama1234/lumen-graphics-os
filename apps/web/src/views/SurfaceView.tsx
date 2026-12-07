@@ -69,7 +69,7 @@ export const SurfaceView: React.FC = () => {
 
   useEffect(() => {
     const initialSha =
-      useStudioStore.getState().activeAssetSha ||
+      activeAssetSha ||
       GOLDEN_ASSET_FALLBACKS.surface.input_sha256;
     void runReconstruction(initialSha, {
       views: 2,
@@ -80,7 +80,7 @@ export const SurfaceView: React.FC = () => {
     return () => {
       abortRef.current?.abort();
     };
-  }, [runReconstruction]);
+  }, [activeAssetSha, runReconstruction]);
 
   const metrics = response?.metrics ?? {};
   const nonManifold = asNumber(metrics.non_manifold_edges, 0);

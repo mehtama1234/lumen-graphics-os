@@ -7,6 +7,7 @@ import { ContactView } from './views/ContactView';
 import { ShaderView } from './views/ShaderView';
 import { MotionView } from './views/MotionView';
 import { TwinView } from './views/TwinView';
+import { HomeView } from './views/HomeView';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,13 +21,13 @@ const queryClient = new QueryClient({
 export const AppRoutes: React.FC = () => (
   <Routes>
     <Route element={<StudioShell />}>
-      <Route path="/" element={<Navigate to="/surface" replace />} />
+      <Route path="/" element={<HomeView />} />
       <Route path="/surface" element={<SurfaceView />} />
       <Route path="/contact" element={<ContactView />} />
       <Route path="/shader" element={<ShaderView />} />
       <Route path="/motion" element={<MotionView />} />
       <Route path="/twin" element={<TwinView />} />
-      <Route path="*" element={<Navigate to="/surface" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Route>
   </Routes>
 );

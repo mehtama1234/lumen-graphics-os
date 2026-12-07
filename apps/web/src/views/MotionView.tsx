@@ -67,7 +67,7 @@ export const MotionView: React.FC = () => {
 
   useEffect(() => {
     const initialSha =
-      useStudioStore.getState().activeAssetSha ||
+      activeAssetSha ||
       GOLDEN_ASSET_FALLBACKS.motion.input_sha256;
     void runRetarget(initialSha, {
       targetScale: 1.32,
@@ -78,7 +78,7 @@ export const MotionView: React.FC = () => {
     return () => {
       abortRef.current?.abort();
     };
-  }, [runRetarget]);
+  }, [activeAssetSha, runRetarget]);
 
   const metrics = response?.metrics ?? {};
   const footSkate = asNumber(metrics.foot_skate_mm_s, 4.2);

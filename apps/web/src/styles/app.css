@@ -70,6 +70,7 @@
     font-size: 13px;
     font-weight: 700;
     flex-shrink: 0;
+    text-decoration: none;
   }
 
   .lm-brand-text {

@@ -86,7 +86,7 @@ export const ShaderView: React.FC = () => {
 
   useEffect(() => {
     const initialSha =
-      useStudioStore.getState().activeAssetSha ||
+      activeAssetSha ||
       GOLDEN_ASSET_FALLBACKS.shader.input_sha256;
     void runRelight(initialSha, {
       spp: 64,
@@ -99,7 +99,7 @@ export const ShaderView: React.FC = () => {
     return () => {
       abortRef.current?.abort();
     };
-  }, [runRelight]);
+  }, [activeAssetSha, runRelight]);
 
   const metrics = response?.metrics ?? {};
   const frameTimeMs =
