@@ -149,9 +149,7 @@ export const StudioShell: React.FC = () => {
     <div className="lm-shell">
       <header className="lm-topbar">
         <div className="lm-brand-group">
-          <span className="lm-brand-mark" aria-hidden="true">
-            LM
-          </span>
+            <NavLink to="/" className="lm-brand-mark" aria-label="Lumen Studio overview">LM</NavLink>
           <div className="lm-brand-text">
             <h1 className="lm-brand-title">Lumen Studio</h1>
             <span className="lm-brand-sub" data-testid="topbar-worker-mode">
@@ -209,6 +207,7 @@ export const StudioShell: React.FC = () => {
           <div className="sd-card">
             <span className="sd-eyebrow">Products</span>
             <ul className="lm-nav-list">
+              <li><NavLink to="/" end className={({ isActive }) => `lm-nav-link ${isActive ? 'lm-nav-link--active' : ''}`}><span className="lm-nav-name">Overview</span><span className="lm-nav-desc">Platform home</span></NavLink></li>
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
                   <NavLink

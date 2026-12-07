@@ -89,14 +89,6 @@ export const ContactView: React.FC = () => {
   // Mount: open 60 Hz WebSocket + run canonical REST simulation for EvidenceBundle
   useEffect(() => {
     let active = true;
-    const initialSha =
-      useStudioStore.getState().activeAssetSha ||
-      GOLDEN_ASSET_FALLBACKS.contact.input_sha256;
-    void runSimulation(initialSha, {
-      useIpcBarrier: true,
-      stiffness: 60,
-      dt: 0.05,
-    });
 
     if (typeof WebSocket !== 'undefined') {
       setWsStatus('Connecting');
@@ -163,7 +155,12 @@ export const ContactView: React.FC = () => {
         }
       }
     };
-  }, [runSimulation, setLiveGateStatus]);
+  }, [setLiveGateStatus]);
+
+  useEffect(() => {
+    const inputSha = activeAssetSha || GOLDEN_ASSET_FALLBACKS.contact.input_sha256;
+    void runSimulation(inputSha, { useIpcBarrier, stiffness, dt });
+  }, [activeAssetSha, runSimulation, useIpcBarrier, stiffness, dt]);
 
   const handleParamChange = (next: {
     useIpcBarrier: boolean;

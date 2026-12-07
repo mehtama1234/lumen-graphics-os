@@ -73,7 +73,7 @@ export const TwinView: React.FC = () => {
 
   useEffect(() => {
     const initialSha =
-      useStudioStore.getState().activeAssetSha ||
+      activeAssetSha ||
       GOLDEN_ASSET_FALLBACKS.twin.input_sha256;
     void runVerify(initialSha, {
       foveatedRendering: true,
@@ -84,7 +84,7 @@ export const TwinView: React.FC = () => {
     return () => {
       abortRef.current?.abort();
     };
-  }, [runVerify]);
+  }, [activeAssetSha, runVerify]);
 
   const metrics = response?.metrics ?? {};
   const deltaE2000 = asNumber(metrics.delta_e2000, 0.85);
