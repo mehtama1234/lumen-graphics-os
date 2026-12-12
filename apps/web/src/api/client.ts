@@ -178,6 +178,31 @@ export function verifyTwin(
   });
 }
 
+export const PRODUCT_RUN_PATHS: Record<ProductName, string> = {
+  surface: '/v1/surface/reconstruct',
+  contact: '/v1/contact/simulate',
+  shader: '/v1/shader/evaluate',
+  motion: '/v1/motion/retarget',
+  twin: '/v1/twin/verify',
+};
+
+/**
+ * Run a product pipeline on a pinned asset with the API's own default
+ * parameters (only `input_sha256` is sent), so the caller never restates
+ * server defaults.
+ */
+export function runProductWithDefaults(
+  product: ProductName,
+  inputSha256: string,
+  signal?: AbortSignal,
+): Promise<ProductResponse> {
+  return requestJson<ProductResponse>(PRODUCT_RUN_PATHS[product], {
+    method: 'POST',
+    body: JSON.stringify({ input_sha256: inputSha256 }),
+    signal,
+  });
+}
+
 export interface ShaderStreamCallbacks {
   onProgress: (event: ShaderProgressEvent) => void;
   onComplete: (response: ProductResponse) => void;

@@ -1,0 +1,600 @@
+{
+ "_note": "Recorded from the real FastAPI app (apps/api/main.py) with LUMEN_WORKER_MODE=mock: GET /v1/health, GET /v1/assets, and each product route POSTed with only input_sha256. List/dict metrics dropped to keep the file small.",
+ "health": {
+  "status": "ok",
+  "worker_mode": "mock",
+  "version": "0.1.0"
+ },
+ "assets": [
+  {
+   "asset_id": "asset-b48a79852af2",
+   "name": "Golden Ceramic Vessel (Surface)",
+   "kind": "mesh",
+   "payload_sha256": "b48a79852af20863cd49758a74ac560aa620ba8a0f8bb856306c2b23379b235e",
+   "openusd_uri": "usd://lumen/golden/surface.usda",
+   "storage_uri": null,
+   "c2pa_manifest": {
+    "manifest_id": "c2pa-b295e398989f",
+    "asset_sha256": "b48a79852af20863cd49758a74ac560aa620ba8a0f8bb856306c2b23379b235e",
+    "claim_generator": "lumen-graphics-os/0.1.0",
+    "issuer": "Lumen Graphics OS Offline Provenance Authority",
+    "actions": [
+     "c2pa.created",
+     "lumen.golden.seeded"
+    ],
+    "metadata": {
+     "kind": "mesh",
+     "name": "Golden Ceramic Vessel (Surface)",
+     "openusd_uri": "usd://lumen/golden/surface.usda"
+    },
+    "payload_digest": "b295e398989f656f750fe93e21c84d7169ecc28712189bc856f2df899fd1114f",
+    "signature_hmac_sha256": "93c0ddc9778c38c0eb05538b994ca6b52196377d70fa9845f100a008c875291d",
+    "verified": true
+   }
+  },
+  {
+   "asset_id": "asset-524a16b42d4f",
+   "name": "Golden IPC Stiff Cloth Rig (Contact)",
+   "kind": "scene",
+   "payload_sha256": "524a16b42d4f72fcc7f3d1f22d127f0b7456cde1ad7b6f54dc2834c8a91efb9d",
+   "openusd_uri": "usd://lumen/golden/contact.usda",
+   "storage_uri": null,
+   "c2pa_manifest": {
+    "manifest_id": "c2pa-ea4a9a74bd29",
+    "asset_sha256": "524a16b42d4f72fcc7f3d1f22d127f0b7456cde1ad7b6f54dc2834c8a91efb9d",
+    "claim_generator": "lumen-graphics-os/0.1.0",
+    "issuer": "Lumen Graphics OS Offline Provenance Authority",
+    "actions": [
+     "c2pa.created",
+     "lumen.golden.seeded"
+    ],
+    "metadata": {
+     "kind": "scene",
+     "name": "Golden IPC Stiff Cloth Rig (Contact)",
+     "openusd_uri": "usd://lumen/golden/contact.usda"
+    },
+    "payload_digest": "ea4a9a74bd2902b25b0f90ce9b4f2dc1045af7bda3a16d585ac6b4add4820a2c",
+    "signature_hmac_sha256": "c1fcdedc34d4b80a7168a979a0db3541466d01a8d97bf7d2ae3ef61e95254836",
+    "verified": true
+   }
+  },
+  {
+   "asset_id": "asset-23f6bb17e7f3",
+   "name": "Golden Gaussian Lamp Studio (Shader)",
+   "kind": "material",
+   "payload_sha256": "23f6bb17e7f3eb41f38741ee488e968964e24d221bf963f84c9b27da8cadb7e8",
+   "openusd_uri": "usd://lumen/golden/shader.usda",
+   "storage_uri": null,
+   "c2pa_manifest": {
+    "manifest_id": "c2pa-74fb6a7ef5a2",
+    "asset_sha256": "23f6bb17e7f3eb41f38741ee488e968964e24d221bf963f84c9b27da8cadb7e8",
+    "claim_generator": "lumen-graphics-os/0.1.0",
+    "issuer": "Lumen Graphics OS Offline Provenance Authority",
+    "actions": [
+     "c2pa.created",
+     "lumen.golden.seeded"
+    ],
+    "metadata": {
+     "kind": "material",
+     "name": "Golden Gaussian Lamp Studio (Shader)",
+     "openusd_uri": "usd://lumen/golden/shader.usda"
+    },
+    "payload_digest": "74fb6a7ef5a20f513aa57f26608ae53e8bc2b7f57eb953bfe1a23f111476c4f2",
+    "signature_hmac_sha256": "0ed3615238e1da7c1f6445f2da00c353d71114537637213cab51a834e97cca34",
+    "verified": true
+   }
+  },
+  {
+   "asset_id": "asset-ef943cd176f9",
+   "name": "Golden 5-Bone FK Avatar (Motion)",
+   "kind": "motion",
+   "payload_sha256": "ef943cd176f9259de59d90cdf76f62c3f92291b0401973418b9e3f630657dc5e",
+   "openusd_uri": "usd://lumen/golden/motion.usda",
+   "storage_uri": null,
+   "c2pa_manifest": {
+    "manifest_id": "c2pa-593c2b3fc8c6",
+    "asset_sha256": "ef943cd176f9259de59d90cdf76f62c3f92291b0401973418b9e3f630657dc5e",
+    "claim_generator": "lumen-graphics-os/0.1.0",
+    "issuer": "Lumen Graphics OS Offline Provenance Authority",
+    "actions": [
+     "c2pa.created",
+     "lumen.golden.seeded"
+    ],
+    "metadata": {
+     "kind": "motion",
+     "name": "Golden 5-Bone FK Avatar (Motion)",
+     "openusd_uri": "usd://lumen/golden/motion.usda"
+    },
+    "payload_digest": "593c2b3fc8c6efcb8f8a1608be7bc1635b05d3257a5c50bbe14a3b6a33287d70",
+    "signature_hmac_sha256": "36bc36bc71f25145eefb59a4e00a2af94d81411071db97df272ca9911efa1a7a",
+    "verified": true
+   }
+  },
+  {
+   "asset_id": "asset-65020098db1a",
+   "name": "Golden Factory OpenUSD Twin (Twin)",
+   "kind": "twin",
+   "payload_sha256": "65020098db1a54453e5a58c542cba71e3e62d227447dcfdd4c033e60e4901934",
+   "openusd_uri": "usd://lumen/golden/twin.usda",
+   "storage_uri": null,
+   "c2pa_manifest": {
+    "manifest_id": "c2pa-e3b586e5e047",
+    "asset_sha256": "65020098db1a54453e5a58c542cba71e3e62d227447dcfdd4c033e60e4901934",
+    "claim_generator": "lumen-graphics-os/0.1.0",
+    "issuer": "Lumen Graphics OS Offline Provenance Authority",
+    "actions": [
+     "c2pa.created",
+     "lumen.golden.seeded"
+    ],
+    "metadata": {
+     "kind": "twin",
+     "name": "Golden Factory OpenUSD Twin (Twin)",
+     "openusd_uri": "usd://lumen/golden/twin.usda"
+    },
+    "payload_digest": "e3b586e5e047998567a1bf3bf1dec578d6c50a21ed447299d67d6344439f3b9c",
+    "signature_hmac_sha256": "40a173e0d0dbc055bec1f53f82e607a937f2eb36d7f755ccef078603d28685d6",
+    "verified": true
+   }
+  }
+ ],
+ "runs": {
+  "surface": {
+   "product": "surface",
+   "metrics": {
+    "non_manifold_edges": 0,
+    "brdf_energy_max": 0.8,
+    "area_ratio": 1.0,
+    "roughness": 0.0151,
+    "original_roughness": 0.1766,
+    "albedo": 0.45,
+    "specular": 0.35,
+    "parameter_error": 0.0,
+    "views": 2,
+    "smoothing_iterations": 24,
+    "area_lock": true
+   },
+   "gate_status": "PASS",
+   "gate_evaluations": [
+    {
+     "invariant_id": 1,
+     "name": "Zero Unpinned Assets & Canonical Provenance Lock",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "input_sha256": "b48a79852af20863cd49758a74ac560aa620ba8a0f8bb856306c2b23379b235e",
+      "bundle_sha256": "cdfdb01ff9e5db604a1dff213bee3e115dc56b26c2dfd5981ba0753f66a1977e",
+      "c2pa_verified": true,
+      "openusd_uri": "usd://lumen/golden/surface.usda"
+     }
+    },
+    {
+     "invariant_id": 2,
+     "name": "Watertight Surface & BRDF Energy Conservation",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "non_manifold_edges": 0,
+      "brdf_energy_max": 0.8,
+      "brdf_energy_max_limit": 1.0
+     }
+    }
+   ],
+   "cache_hit": false,
+   "evidence_bundle": {
+    "schema_version": "1.0.0",
+    "run_id": "run-surface-a167b676",
+    "product": "surface",
+    "input_sha256": "b48a79852af20863cd49758a74ac560aa620ba8a0f8bb856306c2b23379b235e",
+    "bundle_sha256": "cdfdb01ff9e5db604a1dff213bee3e115dc56b26c2dfd5981ba0753f66a1977e",
+    "fundamental_limit": "information",
+    "model_id": "lumen-mock-surface-v1",
+    "params_hash": "a167b67631169934223449906d47a77d9e22b616e884c2a7449924dfae0de925",
+    "c2pa_verified": true,
+    "gate_status": "PASS",
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false,
+    "siggraph_trace": {
+     "pillar": "geometry-and-surface-truth + inverse-capture-and-materials",
+     "subtheme": "Area-Locked Laplacian Meshing & Multi-Angle OpenPBR SVBRDF Separation",
+     "lab_receipt": "lab01_geometry_and_surface_truth.py + lab04_inverse_capture_and_materials.py",
+     "source_sha256": "e61374c1cc6cc9009207e5020f5a90c3e9be0c31f02f23b61df710fee92715a8"
+    },
+    "metrics": {
+     "non_manifold_edges": 0,
+     "brdf_energy_max": 0.8,
+     "area_ratio": 1.0,
+     "roughness": 0.0151,
+     "albedo": 0.45,
+     "specular": 0.35,
+     "parameter_error": 0.0
+    },
+    "openusd_uri": "usd://lumen/golden/surface.usda",
+    "c2pa_manifest": {
+     "manifest_id": "c2pa-844d5a017c7a",
+     "asset_sha256": "b48a79852af20863cd49758a74ac560aa620ba8a0f8bb856306c2b23379b235e",
+     "claim_generator": "lumen-graphics-os/0.1.0",
+     "issuer": "Lumen Graphics OS Offline Provenance Authority",
+     "actions": [
+      "c2pa.created",
+      "lumen.surface.reconstruct"
+     ],
+     "metadata": {
+      "product": "surface",
+      "model_id": "lumen-mock-surface-v1"
+     },
+     "payload_digest": "844d5a017c7a83d0cf9d962eabd2ff8db87bae7b11bc16486724e147a6d386ba",
+     "signature_hmac_sha256": "1858f8063e9ba40ed699ae19e643101765901bf608672e863d22d8943672f746",
+     "verified": true
+    }
+   }
+  },
+  "contact": {
+   "product": "contact",
+   "metrics": {
+    "max_penetration_mm": 0.0,
+    "energy_drift_pct": 0.1957,
+    "min_contact_gap_mm": 0.05,
+    "max_displacement": 0.8704,
+    "step_dt": 0.05,
+    "stiffness": 60.0,
+    "steps": 30,
+    "use_ipc_barrier": true,
+    "solver_mode": "ipc_implicit"
+   },
+   "gate_status": "PASS",
+   "gate_evaluations": [
+    {
+     "invariant_id": 1,
+     "name": "Zero Unpinned Assets & Canonical Provenance Lock",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "input_sha256": "524a16b42d4f72fcc7f3d1f22d127f0b7456cde1ad7b6f54dc2834c8a91efb9d",
+      "bundle_sha256": "2a49b46782736f8f855d91af91d7395373621f4b3c89e6261d12b2722aa6d349",
+      "c2pa_verified": true,
+      "openusd_uri": "usd://lumen/golden/contact.usda"
+     }
+    },
+    {
+     "invariant_id": 3,
+     "name": "Zero Interpenetration & Bounded Contact Energy Drift",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "max_penetration_mm": 0.0,
+      "energy_drift_pct": 0.1957,
+      "energy_drift_max_pct": 1.0
+     }
+    }
+   ],
+   "cache_hit": false,
+   "evidence_bundle": {
+    "schema_version": "1.0.0",
+    "run_id": "run-contact-74c72e81",
+    "product": "contact",
+    "input_sha256": "524a16b42d4f72fcc7f3d1f22d127f0b7456cde1ad7b6f54dc2834c8a91efb9d",
+    "bundle_sha256": "2a49b46782736f8f855d91af91d7395373621f4b3c89e6261d12b2722aa6d349",
+    "fundamental_limit": "boundary_constraint",
+    "model_id": "lumen-mock-contact-v1",
+    "params_hash": "74c72e81fa6121ea39b28d14bb707f768adcf2f96993d7b650674807c82f48fa",
+    "c2pa_verified": true,
+    "gate_status": "PASS",
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false,
+    "siggraph_trace": {
+     "pillar": "physical-simulation-and-contact",
+     "subtheme": "Incremental Potential Contact (IPC) Barriers & Symplectic Damped Stepping",
+     "lab_receipt": "lab02_physical_simulation_and_contact.py",
+     "source_sha256": "3cbff6e102f0df396fd6b9b62c19b29e0aeed2a5e879bfd9e4acd70a5144a9fd"
+    },
+    "metrics": {
+     "max_penetration_mm": 0.0,
+     "energy_drift_pct": 0.1957,
+     "min_contact_gap_mm": 0.05,
+     "max_displacement": 0.8704,
+     "step_dt": 0.05
+    },
+    "openusd_uri": "usd://lumen/golden/contact.usda",
+    "c2pa_manifest": {
+     "manifest_id": "c2pa-baeff9dccd9d",
+     "asset_sha256": "524a16b42d4f72fcc7f3d1f22d127f0b7456cde1ad7b6f54dc2834c8a91efb9d",
+     "claim_generator": "lumen-graphics-os/0.1.0",
+     "issuer": "Lumen Graphics OS Offline Provenance Authority",
+     "actions": [
+      "c2pa.created",
+      "lumen.contact.simulate"
+     ],
+     "metadata": {
+      "product": "contact",
+      "model_id": "lumen-mock-contact-v1"
+     },
+     "payload_digest": "baeff9dccd9da4cd5183e5823703fc3dbd43c7f8defcd8b5d564d50d56f77843",
+     "signature_hmac_sha256": "535f23ab7fd1685a6db6e629ccbe3cf3e7236488da6591780289d0b235f863b2",
+     "verified": true
+    }
+   }
+  },
+  "shader": {
+   "product": "shader",
+   "metrics": {
+    "frame_time_ms": 5.52,
+    "flux_error_pct": 0.0734,
+    "exact_integral": 0.10027,
+    "uniform_rmse": 0.03532,
+    "guided_rmse": 0.01387,
+    "rmse": 0.01387,
+    "equivalent_sample_speedup_x": 6.48,
+    "spp": 64,
+    "importance_sampling": true,
+    "light_azimuth_deg": 45.0,
+    "light_elevation_deg": 35.0,
+    "exposure": 0.0,
+    "max_bounces": 4
+   },
+   "gate_status": "PASS",
+   "gate_evaluations": [
+    {
+     "invariant_id": 1,
+     "name": "Zero Unpinned Assets & Canonical Provenance Lock",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "input_sha256": "23f6bb17e7f3eb41f38741ee488e968964e24d221bf963f84c9b27da8cadb7e8",
+      "bundle_sha256": "d337e9c54b9495049a67314ebbc25c5547b573ebeba34f2d5ca28412431d1e5b",
+      "c2pa_verified": true,
+      "openusd_uri": "usd://lumen/golden/shader.usda"
+     }
+    },
+    {
+     "invariant_id": 4,
+     "name": "60 FPS Frame Budget & Unbiased Energy Conservation",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "frame_time_ms": 5.52,
+      "frame_time_budget_ms": 16.6,
+      "flux_error_pct": 0.0734,
+      "flux_error_max_pct": 2.0
+     }
+    }
+   ],
+   "cache_hit": false,
+   "evidence_bundle": {
+    "schema_version": "1.0.0",
+    "run_id": "run-shader-2cbad842",
+    "product": "shader",
+    "input_sha256": "23f6bb17e7f3eb41f38741ee488e968964e24d221bf963f84c9b27da8cadb7e8",
+    "bundle_sha256": "d337e9c54b9495049a67314ebbc25c5547b573ebeba34f2d5ca28412431d1e5b",
+    "fundamental_limit": "waiting_or_movement",
+    "model_id": "lumen-mock-shader-v1",
+    "params_hash": "2cbad8424f449994e2d3b0512dfc07a9a6d20580265d2d141c15befede101ff5",
+    "c2pa_verified": true,
+    "gate_status": "PASS",
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false,
+    "siggraph_trace": {
+     "pillar": "light-transport-and-gpu-shading",
+     "subtheme": "Defensive Mixture Importance Sampling & Neural Radiance Caching",
+     "lab_receipt": "lab03_light_transport_and_gpu_shading.py",
+     "source_sha256": "fcb1d3ddf2e85f4c0f2390014373a190bac35d3d6cc39e8bf1b6e8bb83aa34c2"
+    },
+    "metrics": {
+     "frame_time_ms": 5.52,
+     "flux_error_pct": 0.0734,
+     "exact_integral": 0.10027,
+     "guided_rmse": 0.01387,
+     "equivalent_sample_speedup_x": 6.48,
+     "spp": 64
+    },
+    "openusd_uri": "usd://lumen/golden/shader.usda",
+    "c2pa_manifest": {
+     "manifest_id": "c2pa-920fd80ab70a",
+     "asset_sha256": "23f6bb17e7f3eb41f38741ee488e968964e24d221bf963f84c9b27da8cadb7e8",
+     "claim_generator": "lumen-graphics-os/0.1.0",
+     "issuer": "Lumen Graphics OS Offline Provenance Authority",
+     "actions": [
+      "c2pa.created",
+      "lumen.shader.relight"
+     ],
+     "metadata": {
+      "product": "shader",
+      "model_id": "lumen-mock-shader-v1"
+     },
+     "payload_digest": "920fd80ab70a6ba9ca3dd04c4456ef22a1d11589bcae0f2275c8f45bd7f9770c",
+     "signature_hmac_sha256": "94a63c9f610f322e811fc84b1e90e2804ec5bd268658511946380fa61632b2de",
+     "verified": true
+    }
+   }
+  },
+  "motion": {
+   "product": "motion",
+   "metrics": {
+    "foot_skate_mm_s": 4.19,
+    "joint_violations": 0,
+    "floor_penetration_mm": 0.0,
+    "loop_drift": 0.0526,
+    "unanchored_loop_drift": 0.6574,
+    "drift_reduction_pct": 92.0,
+    "target_scale": 1.32,
+    "floor_lock": true,
+    "memory_weight": 0.92,
+    "joint_limit_clamp": true,
+    "floor_y": 480.0
+   },
+   "gate_status": "PASS",
+   "gate_evaluations": [
+    {
+     "invariant_id": 1,
+     "name": "Zero Unpinned Assets & Canonical Provenance Lock",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "input_sha256": "ef943cd176f9259de59d90cdf76f62c3f92291b0401973418b9e3f630657dc5e",
+      "bundle_sha256": "10ed6f997b4c12865229ad3c741f85d266285a1e7dc1bf37d7f7588793ecd464",
+      "c2pa_verified": true,
+      "openusd_uri": "usd://lumen/golden/motion.usda"
+     }
+    },
+    {
+     "invariant_id": 5,
+     "name": "Floor-Locked Foot-Skate & Zero Joint-Limit Violations",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "foot_skate_mm_s": 4.19,
+      "foot_skate_max_mm_s": 15.0,
+      "joint_violations": 0
+     }
+    }
+   ],
+   "cache_hit": false,
+   "evidence_bundle": {
+    "schema_version": "1.0.0",
+    "run_id": "run-motion-bf273118",
+    "product": "motion",
+    "input_sha256": "ef943cd176f9259de59d90cdf76f62c3f92291b0401973418b9e3f630657dc5e",
+    "bundle_sha256": "10ed6f997b4c12865229ad3c741f85d266285a1e7dc1bf37d7f7588793ecd464",
+    "fundamental_limit": "feedback_or_delay",
+    "model_id": "lumen-mock-motion-v1",
+    "params_hash": "bf273118cdeb671022e06e6e12945996361b670c9b9b103f2afe5383577a355e",
+    "c2pa_verified": true,
+    "gate_status": "PASS",
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false,
+    "siggraph_trace": {
+     "pillar": "character-motion-and-avatars + generative-3d-and-world-models",
+     "subtheme": "Floor-Locked FK Retargeting & 3D-Memory Camera-Loop Anchoring",
+     "lab_receipt": "lab06_character_motion_and_avatars.py + lab05_generative_3d_and_world_models.py",
+     "source_sha256": "bf96ab9be1aa64b940f47d4c3f848bda0a264fca769fe37dd0487732b2cf116c"
+    },
+    "metrics": {
+     "foot_skate_mm_s": 4.19,
+     "joint_violations": 0,
+     "floor_penetration_mm": 0.0,
+     "loop_drift": 0.0526,
+     "drift_reduction_pct": 92.0,
+     "target_scale": 1.32
+    },
+    "openusd_uri": "usd://lumen/golden/motion.usda",
+    "c2pa_manifest": {
+     "manifest_id": "c2pa-6de97a819bff",
+     "asset_sha256": "ef943cd176f9259de59d90cdf76f62c3f92291b0401973418b9e3f630657dc5e",
+     "claim_generator": "lumen-graphics-os/0.1.0",
+     "issuer": "Lumen Graphics OS Offline Provenance Authority",
+     "actions": [
+      "c2pa.created",
+      "lumen.motion.retarget"
+     ],
+     "metadata": {
+      "product": "motion",
+      "model_id": "lumen-mock-motion-v1"
+     },
+     "payload_digest": "6de97a819bffb71d847acb1da0bf432c25c8bd767bf8150560e6f1eda307a800",
+     "signature_hmac_sha256": "a6007de3cb72ee4373ea6e45e4ce5310bcfb49f3c4f288dacf78da02d0429a92",
+     "verified": true
+    }
+   }
+  },
+  "twin": {
+   "product": "twin",
+   "metrics": {
+    "delta_e2000": 0.675,
+    "shading_work_saved_pct": 76.8,
+    "uniform_pixel_samples": 10000.0,
+    "foveated_pixel_samples": 2323.9,
+    "transfer_rate": 1.0,
+    "mean_gap": 0.0,
+    "usd_non_destructive_overrides": 2,
+    "usd_composed_material": "OpenPBR_Ceramic",
+    "usd_composed_visible": true,
+    "color_profile": "ACEScg",
+    "foveated_rendering": true,
+    "domain_randomization": true,
+    "sightline_interop_verified": false
+   },
+   "gate_status": "PASS",
+   "gate_evaluations": [
+    {
+     "invariant_id": 1,
+     "name": "Zero Unpinned Assets & Canonical Provenance Lock",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "input_sha256": "65020098db1a54453e5a58c542cba71e3e62d227447dcfdd4c033e60e4901934",
+      "bundle_sha256": "bb82e61612d4a2c3b237d8ca5532035de5e2ffa7dab46ee110e3b6add5955e62",
+      "c2pa_verified": true,
+      "openusd_uri": "usd://lumen/golden/twin.usda"
+     }
+    },
+    {
+     "invariant_id": 6,
+     "name": "Perceptual Fidelity (ΔE2000 <= 2.0), Offline Determinism & UI Layer Isolation",
+     "passed": true,
+     "gate_status": "PASS",
+     "reasons": [],
+     "details": {
+      "delta_e2000": 0.675,
+      "delta_e2000_max": 2.0,
+      "deterministic_offline": true,
+      "css_layer_isolated": true
+     }
+    }
+   ],
+   "cache_hit": false,
+   "evidence_bundle": {
+    "schema_version": "1.0.0",
+    "run_id": "run-twin-5d27e37a",
+    "product": "twin",
+    "input_sha256": "65020098db1a54453e5a58c542cba71e3e62d227447dcfdd4c033e60e4901934",
+    "bundle_sha256": "bb82e61612d4a2c3b237d8ca5532035de5e2ffa7dab46ee110e3b6add5955e62",
+    "fundamental_limit": "incentive_or_proxy_gap",
+    "model_id": "lumen-mock-twin-v1",
+    "params_hash": "5d27e37a606041a233b42514df9141b0fbdfeb1c468df21f1b9b84ec8ec5a432",
+    "c2pa_verified": true,
+    "gate_status": "PASS",
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false,
+    "siggraph_trace": {
+     "pillar": "digital-twins-and-sim-to-real + displays-perception-and-standards",
+     "subtheme": "OpenUSD Non-Destructive Composition, Foveated Shading & Sim-to-Real Domain Randomization",
+     "lab_receipt": "lab08_digital_twins_and_sim_to_real.py + lab07_displays_perception_and_standards.py",
+     "source_sha256": "e54a2d0afe26cca395ec234ef6bc5ef79e025de99a368900963effccc337e88c"
+    },
+    "metrics": {
+     "delta_e2000": 0.675,
+     "shading_work_saved_pct": 76.8,
+     "transfer_rate": 1.0,
+     "usd_non_destructive_overrides": 2,
+     "sightline_interop_verified": false
+    },
+    "openusd_uri": "usd://lumen/golden/twin.usda",
+    "c2pa_manifest": {
+     "manifest_id": "c2pa-8a0b274c573f",
+     "asset_sha256": "65020098db1a54453e5a58c542cba71e3e62d227447dcfdd4c033e60e4901934",
+     "claim_generator": "lumen-graphics-os/0.1.0",
+     "issuer": "Lumen Graphics OS Offline Provenance Authority",
+     "actions": [
+      "c2pa.created",
+      "lumen.twin.verify"
+     ],
+     "metadata": {
+      "product": "twin",
+      "model_id": "lumen-mock-twin-v1"
+     },
+     "payload_digest": "8a0b274c573f2b8514c1fbcfda970240b69b5a46117c0002b0a05b6a6db04c9e",
+     "signature_hmac_sha256": "fc4dd31444ac21505c17908d96bdb4e45da40f364bafe7ce98fcf05af99909e5",
+     "verified": true
+    }
+   }
+  }
+ }
+}
