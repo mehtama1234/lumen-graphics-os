@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { ClaimKind } from '../content';
-import { CLAIMS, CLAIM_KINDS, EVIDENCE } from '../content';
+import { CLAIMS, CLAIM_KINDS, CORRECTED, EVIDENCE } from '../content';
 import { TitleBlock, tokVar, useSafeId } from '../ModelSvg';
 import { Split } from '../S2SLayout';
 
@@ -149,6 +149,19 @@ export const S2SEvidence: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <section aria-labelledby="s2s-corrected-h" style={{ marginTop: 28 }} data-testid="s2s-corrected">
+          <h2 id="s2s-corrected-h" className="eyebrow">
+            Corrected · {CORRECTED.length} doc claims now match the code
+          </h2>
+          <ul className="corrected">
+            {CORRECTED.map((x) => (
+              <li key={x.id}>
+                <span className="mono">{x.id}</span> {x.was} <strong>Now:</strong> {x.now}{' '}
+                <span className="mono src">{x.where}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
         <p className="cap" style={{ marginTop: 12 }}>
           {EVIDENCE.foot}
         </p>

@@ -95,6 +95,15 @@ export const EVIDENCE = {
   foot: 'Python tests re-run on 2026-12-12 in a scratch environment. Browser and unit tests for the web app were not run there: they need a private package token.',
 };
 
+export interface Corrected { id: string; was: string; now: string; where: string }
+
+/** Doc claims that disagreed with the code and were corrected on this branch ("docs: correct README claims to match code"). */
+export const CORRECTED: Corrected[] = [
+  { id: 'L-14', was: 'The spec said “/” redirects to the Surface view; the app shows a home page there.', now: 'The spec says “/” shows the platform home; the test plan notes the old redirect check needs updating.', where: 'PROJECT.md:128, TEST_INFRA.md:73' },
+  { id: 'L-15', was: 'The spec named a local tokens.css that does not exist.', now: 'The spec says tokens come from the design-system package.', where: 'PROJECT.md:124' },
+  { id: 'L-16', was: 'The README listed three decision records; there are four.', now: 'ADR-004 (procedural CSG) is listed.', where: 'README.md:54' },
+];
+
 export const CLAIM_KINDS: Array<{ kind: ClaimKind; label: string }> = [
   { kind: 'code', label: 'In the code' },
   { kind: 'doc', label: 'Stated in docs' },
@@ -117,9 +126,6 @@ export const CLAIMS: Claim[] = [
   { id: 'L-11', claim: 'Initial JavaScript budget (gzip)', value: '150 kB', kind: 'code', src: 'apps/web/size-budget.json:2', quote: '"initial_js_gzip_kb": 150,' },
   { id: 'L-12', claim: 'Contact golden fixture: energy drift — the worker gives a different number at the same parameters', value: '0.42 vs 0.1957', kind: 'conflict', note: 'The research pass for this review re-ran the repo’s mock worker at the fixture’s default parameters (same params hash) and got 0.1957.', src: 'specs/fixtures/contact.json:22', quote: '"energy_drift_pct": 0.42,' },
   { id: 'L-13', claim: 'Shader golden fixture: frame time — the code’s own formula gives 5.52 ms', value: '8.4 vs 5.52 ms', kind: 'conflict', note: 'frame_time_ms = 2.0 + spp * 0.055 * (0.6 + 0.1 * max_bounces) at packages/workers/mock_worker.py:403; at the defaults spp 64 and max_bounces 4 that is 2.0 + 3.52 = 5.52 ms.', src: 'specs/fixtures/shader.json:21', quote: '"frame_time_ms": 8.4,' },
-  { id: 'L-14', claim: 'Home route — the spec says “/” redirects to the Surface view; the app now shows a home page', value: '—', kind: 'conflict', note: 'apps/web/src/App.tsx:36 routes “/” to HomeView (line 24 at 3a5045e). The end-to-end test that expects the redirect (e2e/lumen.spec.ts) would fail; not run here.', src: 'PROJECT.md:128', quote: '- **Routes:** `/` redirects to `/surface`; `/surface`, `/contact`, `/shader`, `/motion`, `/twin`.' },
-  { id: 'L-15', claim: 'Design tokens file named in the spec', value: 'missing', kind: 'conflict', note: 'No such file. Tokens are imported from the design-system package (apps/web/src/main.tsx:3), and a repo test asserts the local file must not exist.', src: 'PROJECT.md:124', quote: '- `apps/web/src/styles/tokens.css`: `@layer sd.tokens { ... }` defining light (`:root, [data-theme="res…' },
-  { id: 'L-16', claim: 'Decision records listed in the README', value: '3 vs 4', kind: 'conflict', note: 'specs/ADRs/ also holds ADR-004 (procedural CSG).', src: 'README.md:54', quote: 'specs/ADRs/                 ADR-001 (Interop & C2PA), ADR-002 (Zero-GPU DAG), ADR-003 (Signal Desk UI)' },
   { id: 'L-17', claim: 'Browser end-to-end tests', value: '12', kind: 'doc', note: 'Not run here: needs a private package token and a browser install.', src: 'TEST_READY.md:15', quote: '| **Opaque-Box E2E Suite** | `e2e/lumen.spec.ts` | 12 Playwright tests across Tiers 1–4; 31/31 exact `data-testid` alignment with `PROJECT.m…' },
   { id: 'L-18', claim: 'Python tests re-run here', value: '96 passed · 2 skipped', src: 'LUMEN_WORKER_MODE=mock pytest tests specs/acceptance · re-run 2026-12-12', kind: 'run', note: 'The 2 skips are Postgres tests that need a database URL.' },
   { id: 'L-19', claim: 'Real GPU worker output', value: '—', kind: 'unknown', note: 'Every GPU pool raises; no real-hardware numbers exist yet.', src: 'packages/workers/gpu_worker.py:26', quote: 'raise NotImplementedError(' },
@@ -203,5 +209,5 @@ export const DECK_GHOSTS: Array<[string, string]> = [
 export const DECK_HONESTY: Array<[string, string, string]> = [
   ['8.4 / 5.52', 'shader frame time, ms', 'shader.json · mock_worker.py:403'],
   ['0.42 / 0.1957', 'contact energy drift, %', 'contact.json · re-run'],
-  ['3 vs 4', 'decision records listed', 'README.md:54'],
+  ['3', 'doc claims corrected', 'PROJECT.md · TEST_INFRA.md · README.md'],
 ];
