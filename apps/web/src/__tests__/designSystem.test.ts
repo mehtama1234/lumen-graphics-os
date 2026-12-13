@@ -177,4 +177,47 @@ describe('MML Plain-Language, First-Principles & Conceptual SVG Contract', () =>
     expect(source).toContain('var(--sd-');
     expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
   });
+
+  it('enforces 8x4 SIGGRAPH 2026 SOTA Atlas structure, <=26w problem sentences, 1-sentence failure boundaries, and lazy-only import in ProvenanceInspector', async () => {
+    const { SIGGRAPH_SOTA_ATLAS } = await import('../data/siggraphSotaAtlas');
+    const expectedIds = [
+      'lab01',
+      'lab02',
+      'lab03',
+      'lab04',
+      'lab05',
+      'lab06',
+      'lab07',
+      'lab08',
+    ] as const;
+
+    expect(Object.keys(SIGGRAPH_SOTA_ATLAS).sort()).toEqual([...expectedIds]);
+    let totalSubtopics = 0;
+    for (const id of expectedIds) {
+      const entry = SIGGRAPH_SOTA_ATLAS[id];
+      expect(entry.id).toBe(id);
+      expect(entry.subtopics).toHaveLength(4);
+      for (const item of entry.subtopics) {
+        totalSubtopics += 1;
+        expect(item.subtopic.trim().length).toBeGreaterThan(5);
+        expect(avgWordsPerSentence(item.researchProblem)).toBeLessThanOrEqual(26);
+        expect(item.solutionApproaches.length).toBeGreaterThanOrEqual(2);
+        const boundarySentences = item.failureBoundary
+          .trim()
+          .split(/(?<=[.!?])\s+/)
+          .filter(Boolean);
+        expect(boundarySentences).toHaveLength(1);
+      }
+    }
+    expect(totalSubtopics).toBe(32);
+
+    const inspectorSrc = fs.readFileSync(
+      path.join(SRC_ROOT, 'components', 'ProvenanceInspector.tsx'),
+      'utf-8',
+    );
+    expect(inspectorSrc).toMatch(/import\s+type\s+\{[^}]+\}\s+from\s+'\.\.\/data\/siggraphSotaAtlas'/);
+    expect(inspectorSrc).not.toMatch(/import\s+(?!type\b)[^;]+from\s+'\.\.\/data\/siggraphSotaAtlas'/);
+    expect(inspectorSrc).toContain("import('../data/siggraphSotaAtlas')");
+  });
 });
+

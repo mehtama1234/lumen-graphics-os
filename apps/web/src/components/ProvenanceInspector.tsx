@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Tabs } from '@mehtama1234/signal-desk-ui';
 import { SIGGRAPH_2026_PILLARS } from '../api/fixtures';
 import type {
@@ -9,6 +9,7 @@ import type {
   ResearchTraceResponse,
 } from '../api/types';
 import { ConceptSvg, type PillarConceptId } from './ConceptExplainer';
+import type { SiggraphPillarSotaEntry } from '../data/siggraphSotaAtlas';
 
 export interface ProvenanceInspectorProps {
   open: boolean;
@@ -44,6 +45,30 @@ export const ProvenanceInspector: React.FC<ProvenanceInspectorProps> = ({
   highlightedPillar,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [sotaAtlas, setSotaAtlas] = useState<
+    Record<PillarConceptId, SiggraphPillarSotaEntry> | null
+  >(null);
+  const [sotaError, setSotaError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeTab !== 'receipt' || sotaAtlas) return;
+    let cancelled = false;
+    import('../data/siggraphSotaAtlas')
+      .then((mod) => {
+        if (!cancelled) {
+          setSotaAtlas(mod.SIGGRAPH_SOTA_ATLAS);
+          setSotaError(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSotaError('Unable to load SIGGRAPH 2026 SOTA Atlas.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, sotaAtlas]);
 
   const bundleSha = bundle?.bundle_sha256 ?? ZERO_SHA;
   const inputSha = bundle?.input_sha256 ?? activeAssetSha;
@@ -295,6 +320,85 @@ export const ProvenanceInspector: React.FC<ProvenanceInspectorProps> = ({
                 </div>
               </>
             )}
+
+            <details className="lm-sota-atlas" data-testid="siggraph-sota-atlas">
+              <summary className="lm-sota-summary">
+                SIGGRAPH 2026 SOTA Atlas — Subtopics → Research Problem → 2026 Frontier
+                Approaches (8 Pillars · 32 Subtopics)
+              </summary>
+              {sotaError ? (
+                <p className="lm-pillar-answer">{sotaError}</p>
+              ) : !sotaAtlas ? (
+                <p className="lm-pillar-answer">Loading SIGGRAPH 2026 SOTA Atlas…</p>
+              ) : (
+                <div className="lm-sota-list">
+                  {(() => {
+                    const pinnedSlugs = new Set(
+                      (trace?.pillars ?? []).map((p) => String(p.pillar ?? '')),
+                    );
+                    const orderedPillars = [...SIGGRAPH_2026_PILLARS].sort((a, b) => {
+                      const rank = (slug: string) =>
+                        highlightedPillar && slug === highlightedPillar
+                          ? 0
+                          : pinnedSlugs.has(slug)
+                            ? 1
+                            : 2;
+                      return rank(a.slug) - rank(b.slug);
+                    });
+                    return orderedPillars.map((pillarMeta) => {
+                      const entry = sotaAtlas[pillarMeta.id as PillarConceptId];
+                      if (!entry) return null;
+                      const isFocused =
+                        Boolean(highlightedPillar) && entry.slug === highlightedPillar;
+                      const isPinned = pinnedSlugs.has(entry.slug);
+                      return (
+                        <div
+                          key={entry.id}
+                          className={`lm-kv-row lm-sota-pillar ${isFocused || isPinned ? 'lm-kv-row--highlighted' : ''}`}
+                          data-testid={`sota-pillar-${entry.id}`}
+                        >
+                          <div className="lm-pillar-receipt-head">
+                            <span className="lm-kv-label">
+                              {entry.labId} · {entry.title}
+                            </span>
+                            {isFocused ? (
+                              <span className="sd-pill sd-pill--accent">Focused</span>
+                            ) : isPinned ? (
+                              <span className="sd-pill">Pinned</span>
+                            ) : null}
+                          </div>
+                          <ul className="lm-sota-subtopics">
+                            {entry.subtopics.map((item) => (
+                              <li key={item.subtopic} className="lm-sota-subtopic">
+                                <span className="lm-sota-subtopic-title">{item.subtopic}</span>
+                                <p className="lm-pillar-answer">
+                                  <strong>Research Problem:</strong> {item.researchProblem}
+                                </p>
+                                <div className="lm-sota-approaches">
+                                  <span className="lm-sota-field-label">
+                                    2026 Frontier Approaches:
+                                  </span>
+                                  <div className="lm-inline-meta">
+                                    {item.solutionApproaches.map((approach) => (
+                                      <span key={approach} className="sd-pill lm-sota-approach">
+                                        {approach}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                                <p className="lm-pillar-disproof">
+                                  <strong>Failure Boundary:</strong> {item.failureBoundary}
+                                </p>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              )}
+            </details>
           </section>
         )}
     </>

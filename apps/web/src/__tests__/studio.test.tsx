@@ -227,4 +227,50 @@ describe('Lumen Studio Shell & Provenance Inspector', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', tabs[1].id);
     expect(screen.getByTestId('gate-scorecard')).toBeInTheDocument();
   });
+
+  it('lazy-loads and renders the expandable SIGGRAPH 2026 SOTA Atlas (8 pillars x 4 subtopics) in the receipt tab', async () => {
+    render(
+      <ProvenanceInspector
+        open={false}
+        onClose={() => undefined}
+        activeTab="receipt"
+        onTabChange={() => undefined}
+        activeAssetSha={GOLDEN_ASSET_FALLBACKS.surface.input_sha256}
+        activeGateStatus="PASS"
+        gateEvaluations={[]}
+        bundle={SAMPLE_BUNDLE}
+        trace={SAMPLE_TRACE}
+        highlightedPillar="displays-perception-and-standards"
+      />,
+    );
+
+    const atlas = await screen.findByTestId('siggraph-sota-atlas');
+    expect(atlas.tagName).toBe('DETAILS');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('sota-pillar-lab07')).toBeInTheDocument();
+    });
+
+    for (let i = 1; i <= 8; i += 1) {
+      expect(screen.getByTestId(`sota-pillar-lab0${i}`)).toBeInTheDocument();
+    }
+
+    // Highlighted pillar (lab07) should appear first in the atlas list
+    const pillarCards = atlas.querySelectorAll('[data-testid^="sota-pillar-"]');
+    expect(pillarCards).toHaveLength(8);
+    expect(pillarCards[0]).toHaveAttribute('data-testid', 'sota-pillar-lab07');
+
+    // Verify subtopics, research problems, 2026 frontier approaches, and failure boundaries
+    expect(atlas).toHaveTextContent('Discrete Laplacian + Neural SDF');
+    expect(atlas).toHaveTextContent('IPC Barrier + MPM Contact');
+    expect(atlas).toHaveTextContent('ReSTIR + Neural Radiance Caching (NRC)');
+    expect(atlas).toHaveTextContent('Differentiable OpenPBR Inverse Capture');
+    expect(atlas).toHaveTextContent('Procedural CSG + DuetCrafter + 3D World Models');
+    expect(atlas).toHaveTextContent('Physics-Constrained Character Motion');
+    expect(atlas).toHaveTextContent('Perceptual ΔE2000 + HDR Tone Mapping');
+    expect(atlas).toHaveTextContent('OpenUSD Digital Twins + Sightline Interop');
+    expect(atlas).toHaveTextContent('Research Problem:');
+    expect(atlas).toHaveTextContent('Failure Boundary:');
+  });
 });
+

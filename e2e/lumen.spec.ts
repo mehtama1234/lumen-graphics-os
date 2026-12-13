@@ -452,6 +452,23 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
       'displays-perception-and-standards',
     );
 
+    // Verify lazy-loaded SIGGRAPH 2026 SOTA Atlas expands and renders cleanly
+    const sotaAtlas = page.getByTestId('siggraph-sota-atlas');
+    await expect(sotaAtlas).toBeVisible();
+    await sotaAtlas.locator('summary').click();
+    await expect(sotaAtlas).toHaveAttribute('open', '');
+    await expect(sotaAtlas.getByTestId('sota-pillar-lab07')).toBeVisible();
+    await expect(sotaAtlas).toContainText('Perceptual ΔE2000 + HDR Tone Mapping');
+    await expect(sotaAtlas).toContainText('Discrete Laplacian + Neural SDF');
+    await expect(sotaAtlas).toContainText('IPC Barrier + MPM Contact');
+    await expect(sotaAtlas).toContainText('OpenUSD Digital Twins + Sightline Interop');
+    await expect(sotaAtlas).toContainText('Research Problem:');
+    await expect(sotaAtlas).toContainText('Failure Boundary:');
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    );
+    expect(hasOverflow).toBe(false);
+
     // Reopen and jump to /s2s Scale Model
     await page.getByTestId('command-palette-trigger').click();
     await expect(page.getByTestId('command-palette-dialog')).toBeVisible();
