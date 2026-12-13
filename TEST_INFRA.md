@@ -61,8 +61,8 @@ All recorded error arrays must be empty (`[]`) for any test to pass.
 
 ### 3.4 GitHub Actions CI Pipeline (`.github/workflows/ci.yml`)
 Triggered on `push` to `main` and `pull_request` targeting `main` with two independent jobs:
-1. **`backend-and-invariants`**: Python 3.12 with `LUMEN_WORKER_MODE=mock`, `pip install -e ".[dev]"`, `pytest specs/acceptance/test_invariants.py -v`, `pytest tests/ -v`, `ruff check packages apps specs/acceptance tests`, `mypy packages apps specs/acceptance tests`.
-2. **`frontend-and-e2e`**: `pnpm/action-setup@v4` (reading `packageManager: pnpm@12.21.0` from root `package.json`) + Node 22 + Python 3.12, installs Python backend + pnpm workspace, runs `pnpm typecheck`, `pnpm test`, `pnpm build`, `npx playwright install --with-deps chromium`, and `LUMEN_WORKER_MODE=mock npx playwright test`.
+1. **`backend-and-invariants`**: Python 3.12 with `LUMEN_WORKER_MODE=mock`, `uv sync --locked --all-extras`, then via `uv run --locked`: `pytest specs/acceptance/test_invariants.py -v`, `pytest tests/ -v`, `ruff check packages apps specs/acceptance tests`, `mypy --explicit-package-bases packages apps specs/acceptance tests`.
+2. **`frontend-and-e2e`**: `pnpm/action-setup@v4` (reading `packageManager: pnpm@12.21.0` from root `package.json`) + Node 22 + Python 3.12, installs Python backend + pnpm workspace, runs `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm size` (initial bundle budgets), `pnpm exec playwright install --with-deps chromium`, and `pnpm test:e2e`.
 
 ---
 
@@ -70,7 +70,7 @@ Triggered on `push` to `main` and `pull_request` targeting `main` with two indep
 
 | Tier | Scope | What It Verifies |
 |---|---|---|
-| **Tier 1** | Smoke & Runtime Health | `/` redirects to `/surface`; `surface-view`, `gate-status-pill`, `active-asset-sha`, `c2pa-badge`, 64-hex `bundle-sha256`, and 5-rung `why-ladder-list` render with 0 console/page/HTTP errors. |
+| **Tier 1** | Smoke & Runtime Health | `/surface` renders (the e2e check still expects `/` to redirect to `/surface`, but `/` now shows the platform home, so that assertion needs updating); `surface-view`, `gate-status-pill`, `active-asset-sha`, `c2pa-badge`, 64-hex `bundle-sha256`, and 5-rung `why-ladder-list` render with 0 console/page/HTTP errors. |
 | **Tier 2** | Viewport × Theme Matrix & Mobile Accessibility | All 5 routes × 2 viewports (`1280×800` desktop, `390×844` mobile) × 2 themes (`research-light`, `research-dark`); verifies `document.documentElement.dataset.theme`, `/contact` WebSocket connection, zero horizontal overflow (`scrollWidth <= clientWidth`), and mobile slide-over inspector drawer open/content/close behavior. |
 | **Tier 3** | Per-Product Interactive Flows & Non-Compensatory Gates | Live REST (`/surface`, `/motion`, `/twin`), 60 Hz WebSocket (`/contact`), and SSE (`/shader`) controls; verifies non-compensatory gate transitions (`PASS` ↔ `GATED_BLOCKED`/`SAFE_HOLD`/`CALIBRATION_REQUIRED`) and deterministic canonical `bundle-sha256` updates. |
 | **Tier 4** | Cross-Product Stateful Workflow | Pins a new content-addressed asset via `pin-asset-btn` (`POST /v1/assets`), verifies `active-asset-sha` updates, and confirms the pinned SHA-256 persists across all 5 product routes with valid 64-hex `bundle-sha256` and `c2pa-badge`. |

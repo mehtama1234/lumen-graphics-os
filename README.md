@@ -51,7 +51,7 @@ Lumen Studio (React 19 + TS 5.8 + Vite 6, 3-pane shell, @layer sd.tokens/compone
 docs/vision/                Platform North Star, Product Portfolio, Backend/Frontend Design, Sightline Interop
 knowledge/siggraph-2026/    SHA-256 pinned TRACEABILITY-MATRIX.md (all 33 upstream files)
 specs/contracts/            openapi.yaml, ws-render-telemetry.schema.json, evidence-bundle.schema.json
-specs/ADRs/                 ADR-001 (Interop & C2PA), ADR-002 (Zero-GPU DAG), ADR-003 (Signal Desk UI)
+specs/ADRs/                 ADR-001 (Interop & C2PA), ADR-002 (Zero-GPU DAG), ADR-003 (Signal Desk UI), ADR-004 (Procedural CSG)
 specs/fixtures/             5 golden Zero-GPU Evidence Bundles with real canonical SHA-256 hashes
 specs/acceptance/           test_invariants.py (all 6 Non-Negotiable Graphics OS Invariants)
 packages/core/              Pydantic v2 models, canonical SHA-256 crypto, C2PA signer/verifier, Invariant Gates 1..6

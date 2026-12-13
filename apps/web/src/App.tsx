@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioShell } from './components/StudioShell';
@@ -8,6 +8,10 @@ import { ShaderView } from './views/ShaderView';
 import { MotionView } from './views/MotionView';
 import { TwinView } from './views/TwinView';
 import { HomeView } from './views/HomeView';
+
+// Scale-model pages (/s2s/*): split into their own chunk with their CSS and fonts,
+// so the initial bundle budget only covers Lumen Studio.
+const S2SRoutes = lazy(() => import('./s2s'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +24,14 @@ const queryClient = new QueryClient({
 
 export const AppRoutes: React.FC = () => (
   <Routes>
+    <Route
+      path="/s2s/*"
+      element={
+        <Suspense fallback={<p role="status">Loading the scale model…</p>}>
+          <S2SRoutes />
+        </Suspense>
+      }
+    />
     <Route element={<StudioShell />}>
       <Route path="/" element={<HomeView />} />
       <Route path="/surface" element={<SurfaceView />} />
