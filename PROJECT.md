@@ -52,7 +52,7 @@ Every Survey feature is assigned a Milestone (zero unassigned):
 | 3 | Pinned SIGGRAPH 2026 Traceability | `knowledge/siggraph-2026/TRACEABILITY-MATRIX.md` with all 33 real `sha256sum` hashes from `siggraph-2026-analysis` (`da4445c8...`), 5-Rung Why-Ladders, and fundamental-limit reconciliation | M1 | survey (E1) |
 | 4 | Machine-Readable Contracts | `specs/contracts/` (`openapi.yaml`, `ws-render-telemetry.schema.json`, `evidence-bundle.schema.json` compatible with `sightline-vision-os`) | M1 | survey (E2, E3) |
 | 5 | Architecture Decision Records | `specs/ADRs/` (`ADR-001` Evidence Bundle & C2PA interop, `ADR-002` Zero-GPU Worker & DAG, `ADR-003` Signal Desk UI Cascade Layers) | M1 | survey (E2, E3) |
-| 6 | 5 Golden Zero-GPU Fixtures | `specs/fixtures/` (`surface.json`, `contact.json`, `shader.json`, `motion.json`, `twin.json`) with real canonical `bundle_sha256` hashes | M1 | survey (E1, E2) |
+| 6 | 5 Golden Zero-GPU Fixtures | `specs/fixtures/` (`surface.json`, `contact.json`, `shader.json`, `motion.json`, `twin.json`) with real canonical `bundle_sha256` hashes; the metric values are hand-set golden values, and the mock worker's live values differ for contact, shader, motion and twin | M1 | survey (E1, E2) |
 | 7 | Python Packaging & `.venv` | `pyproject.toml` (Python 3.12, ruff, mypy, pytest config) + local `.venv` via `uv` | M1 | survey (E2, E3) |
 | 8 | Core Models, Crypto & C2PA | `packages/core/` (`models.py`, `crypto.py`, `c2pa.py`, `invariants.py`) — Pydantic v2, canonical JSON SHA-256, HMAC-SHA256 C2PA signer/verifier, all 6 Invariant evaluators | M2 | survey (E2, E3) |
 | 9 | Cached DAG Orchestrator | `packages/orchestrator/dag.py` — cache by `(input_sha256, model_version, params_hash)` while always running non-compensatory gates | M2 | survey (E2) |
@@ -121,11 +121,11 @@ Every Survey feature is assigned a Milestone (zero unassigned):
 
 ### 3. Frontend Contract & E2E Selectors (`apps/web`)
 - **CSS Cascade Layers:** `@layer sd.tokens, sd.components, sd.boards;`
-  - `apps/web/src/styles/tokens.css`: `@layer sd.tokens { ... }` defining light (`:root, [data-theme="research-light"], [data-theme="light"]`) and dark (`[data-theme="research-dark"], [data-theme="dark"]`) `--sd-*` tokens. Hex color literals permitted ONLY in `tokens.css`.
+  - Tokens come from the design-system package (`apps/web/src/main.tsx` imports its `tokens.css`); there is no local `apps/web/src/styles/tokens.css`. The package's `@layer sd.tokens { ... }` defines light (`:root, [data-theme="research-light"], [data-theme="light"]`) and dark (`[data-theme="research-dark"], [data-theme="dark"]`) `--sd-*` tokens. Hex color literals are permitted ONLY in token files.
   - `apps/web/src/styles/components.css`: `@layer sd.components { ... }` — ZERO hardcoded hex colors (`/#[0-9a-fA-F]{3,8}\b/` forbidden).
   - `apps/web/src/styles/app.css`: `@layer sd.boards { ... }` — ZERO hardcoded hex colors.
   - All `.tsx` / `.ts` files: ZERO hardcoded hex colors (Canvas/SVG drawing reads computed CSS custom properties via `getComputedStyle(document.documentElement).getPropertyValue('--sd-...')`).
-- **Routes:** `/` redirects to `/surface`; `/surface`, `/contact`, `/shader`, `/motion`, `/twin`.
+- **Routes:** `/` shows the platform home (`HomeView`); `/surface`, `/contact`, `/shader`, `/motion`, `/twin`.
 - **Stable `data-testid` hooks (shared between M3 Frontend and M4 E2E):**
   - Top bar: `data-testid="theme-toggle"`, `data-testid="gate-status-pill"`, `data-testid="mobile-inspector-toggle"`, `data-testid="active-asset-sha"`
   - Nav links: `data-testid="nav-surface"`, `data-testid="nav-contact"`, `data-testid="nav-shader"`, `data-testid="nav-motion"`, `data-testid="nav-twin"`
