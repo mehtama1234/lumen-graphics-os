@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Tabs } from '@mehtama1234/signal-desk-ui';
+import { SIGGRAPH_2026_PILLARS } from '../api/fixtures';
 import type {
   EvidenceBundle,
   GateEvaluation,
@@ -7,6 +8,7 @@ import type {
   InspectorTab,
   ResearchTraceResponse,
 } from '../api/types';
+import { ConceptSvg, type PillarConceptId } from './ConceptExplainer';
 
 export interface ProvenanceInspectorProps {
   open: boolean;
@@ -18,6 +20,7 @@ export interface ProvenanceInspectorProps {
   gateEvaluations: GateEvaluation[];
   bundle: EvidenceBundle | null;
   trace: ResearchTraceResponse | undefined;
+  highlightedPillar?: string | null;
 }
 
 const ZERO_SHA = '0000000000000000000000000000000000000000000000000000000000000000';
@@ -38,6 +41,7 @@ export const ProvenanceInspector: React.FC<ProvenanceInspectorProps> = ({
   gateEvaluations,
   bundle,
   trace,
+  highlightedPillar,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -201,6 +205,13 @@ export const ProvenanceInspector: React.FC<ProvenanceInspectorProps> = ({
         {activeTab === 'receipt' && (
           <section className="sd-drawer" data-testid="research-receipt-card">
             <span className="sd-eyebrow">SIGGRAPH 2026 Research Receipt</span>
+            {highlightedPillar && (
+              <div className="lm-inline-meta" data-testid="highlighted-pillar-badge">
+                <span className="sd-pill sd-pill--accent">
+                  Focused Pillar: {highlightedPillar}
+                </span>
+              </div>
+            )}
             {bundle?.siggraph_trace && (
               <div className="lm-kv-list">
                 <div className="lm-kv-row">
@@ -239,19 +250,48 @@ export const ProvenanceInspector: React.FC<ProvenanceInspectorProps> = ({
               <>
                 <span className="sd-eyebrow">Pinned Pillars</span>
                 <div className="lm-kv-list">
-                  {trace.pillars.map((pillar, idx) => (
-                    <div key={idx} className="lm-kv-row">
-                      <span className="lm-kv-label">
-                        {String(pillar.pillar ?? `Pillar ${idx + 1}`)}
-                      </span>
-                      {pillar.lab_receipt && (
-                        <span className="lm-kv-value">{String(pillar.lab_receipt)}</span>
-                      )}
-                      {pillar.source_sha256 && (
-                        <code className="lm-kv-value">{String(pillar.source_sha256)}</code>
-                      )}
-                    </div>
-                  ))}
+                  {trace.pillars.map((pillar, idx) => {
+                    const slug = String(pillar.pillar ?? `Pillar ${idx + 1}`);
+                    const meta = SIGGRAPH_2026_PILLARS.find((item) => item.slug === slug);
+                    const isHighlighted =
+                      Boolean(highlightedPillar) && slug === highlightedPillar;
+                    return (
+                      <div
+                        key={idx}
+                        className={`lm-kv-row lm-pillar-receipt-card ${isHighlighted ? 'lm-kv-row--highlighted' : ''}`}
+                      >
+                        <div className="lm-pillar-receipt-head">
+                          <span className="lm-kv-label">
+                            {meta ? `${meta.labId} · ${meta.title}` : slug}
+                            {isHighlighted ? ' · Focused' : ''}
+                          </span>
+                          {meta && (
+                            <span className="sd-pill">Limit: {meta.limit}</span>
+                          )}
+                        </div>
+                        {meta && (
+                          <>
+                            <ConceptSvg
+                              id={meta.id as PillarConceptId}
+                              label={`${meta.labId} ${meta.title} diagram`}
+                              className="lm-pillar-receipt-svg"
+                            />
+                            <p className="lm-pillar-why">{meta.whyQuestion}</p>
+                            <p className="lm-pillar-answer">{meta.plainAnswer}</p>
+                            <p className="lm-pillar-disproof">
+                              <strong>Disproof:</strong> {meta.disproofTest}
+                            </p>
+                          </>
+                        )}
+                        {pillar.lab_receipt && (
+                          <span className="lm-kv-value">{String(pillar.lab_receipt)}</span>
+                        )}
+                        {pillar.source_sha256 && (
+                          <code className="lm-kv-value">{String(pillar.source_sha256)}</code>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </>
             )}

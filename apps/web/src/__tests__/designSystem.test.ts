@@ -103,3 +103,78 @@ describe('Signal Desk UI Cascade Layers & Zero-Hex Isolation (ADR-003, Invariant
     expect(violations).toEqual([]);
   });
 });
+
+describe('MML Plain-Language, First-Principles & Conceptual SVG Contract', () => {
+  const BANNED_COPY_RE =
+    /\b(?:revolutionary|paradigm[- ]shift|state[- ]of[- ]the[- ]art|holistic|unlocks?|seamless(?:ly)?|game[- ]changer|synerg(?:y|ies)|cutting[- ]edge|next[- ]gen|more robust|more efficient|works better|better performance|higher accuracy|more scalable)\b/gi;
+
+  const VALID_LIMITS = new Set([
+    'information',
+    'waiting_or_movement',
+    'feedback_or_delay',
+    'sample_support',
+    'boundary_constraint',
+    'incentive_or_proxy_gap',
+  ]);
+
+  function avgWordsPerSentence(text: string): number {
+    const sentences = text
+      .split(/[.!?]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (sentences.length === 0) return 0;
+    const totalWords = sentences.reduce(
+      (sum, s) => sum + s.split(/\s+/).filter(Boolean).length,
+      0,
+    );
+    return totalWords / sentences.length;
+  }
+
+  it('contains zero marketing clichés or circular result-words across apps/web/src', () => {
+    const tsFiles = walkFiles(SRC_ROOT, ['.ts', '.tsx']).filter(
+      (file) => !file.includes('__tests__'),
+    );
+    const violations: Array<{ file: string; matches: string[] }> = [];
+    for (const file of tsFiles) {
+      const content = fs.readFileSync(file, 'utf-8');
+      const matches = content.match(BANNED_COPY_RE);
+      if (matches && matches.length > 0) {
+        violations.push({ file: path.relative(SRC_ROOT, file), matches });
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it('enforces Why?, <=26w plain answer, valid fundamental limit, and disproof test on all 6 products and 8 SIGGRAPH pillars', async () => {
+    const [{ PRODUCT_CONCEPTS }, { SIGGRAPH_2026_PILLARS }] = await Promise.all([
+      import('../components/ConceptExplainer'),
+      import('../api/fixtures'),
+    ]);
+
+    const productEntries = Object.values(PRODUCT_CONCEPTS);
+    expect(productEntries).toHaveLength(6);
+    for (const concept of productEntries) {
+      expect(concept.whyQuestion.trim().endsWith('?')).toBe(true);
+      expect(avgWordsPerSentence(concept.plainAnswer)).toBeLessThanOrEqual(26);
+      expect(VALID_LIMITS.has(concept.fundamentalLimit)).toBe(true);
+      expect(concept.disproofTest.trim().length).toBeGreaterThan(10);
+    }
+
+    expect(SIGGRAPH_2026_PILLARS).toHaveLength(8);
+    for (const pillar of SIGGRAPH_2026_PILLARS) {
+      expect(pillar.whyQuestion.trim().endsWith('?')).toBe(true);
+      expect(avgWordsPerSentence(pillar.plainAnswer)).toBeLessThanOrEqual(26);
+      expect(VALID_LIMITS.has(pillar.limit)).toBe(true);
+      expect(pillar.disproofTest.trim().length).toBeGreaterThan(10);
+    }
+  });
+
+  it('uses only var(--sd-*) tokens (zero rgb/hsl/hex literals) in ConceptExplainer.tsx', () => {
+    const source = fs.readFileSync(
+      path.join(SRC_ROOT, 'components', 'ConceptExplainer.tsx'),
+      'utf-8',
+    );
+    expect(source).toContain('var(--sd-');
+    expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+  });
+});

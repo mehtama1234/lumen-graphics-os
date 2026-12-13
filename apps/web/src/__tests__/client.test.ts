@@ -294,4 +294,50 @@ describe('streamShaderRelight SSE parser', () => {
     expect(completed).toBeNull();
     expect(isAbortError(caughtError)).toBe(true);
   });
+
+  it('calls POST /v1/surface/procedural-csg with ADR-004 payload and parses response', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          gate_status: 'PASS',
+          ast_safe: true,
+          assembly_connected: true,
+          script_sha256: 'a'.repeat(64),
+          evidence_bundle: {
+            schema_version: '1.0.0',
+            run_id: 'run-csg-1',
+            product: 'surface',
+            input_sha256: 'b'.repeat(64),
+            bundle_sha256: 'c'.repeat(64),
+            fundamental_limit: 'information',
+            model_id: 'lumen-procedural-csg-v1',
+            params_hash: 'd'.repeat(64),
+            c2pa_verified: true,
+            gate_status: 'PASS',
+            review_status: 'draft_awaiting_meaning_review',
+            claims_allowed: false,
+            metrics: { gate_reason: 'csg_mates_and_invariant2_verified' },
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const { evaluateProceduralCsg } = await import('../api/client');
+    const res = await evaluateProceduralCsg({
+      input_sha256: 'b'.repeat(64),
+      csg_script: 'base = cylinder(r=10, h=4)',
+      parts: ['base'],
+      mates: [],
+      non_manifold_edges: 0,
+      brdf_energy_max: 0.91,
+    });
+
+    expect(res.gate_status).toBe('PASS');
+    expect(res.ast_safe).toBe(true);
+    expect(res.assembly_connected).toBe(true);
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(String(url)).toContain('/v1/surface/procedural-csg');
+    expect(init?.method).toBe('POST');
+  });
 });

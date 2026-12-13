@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from '@mehtama1234/signal-desk-ui';
+import { Button, Kbd } from '@mehtama1234/signal-desk-ui';
 import { FileUpload } from '@mehtama1234/signal-desk-ui/inputs';
 import type { UploadedFile } from '@mehtama1234/signal-desk-ui/inputs';
 import {
@@ -13,6 +13,10 @@ import {
 import type { AssetKind, AssetSourceType, ProductName } from '../api/types';
 import { useStudioStore } from '../store/useStudioStore';
 import { ProvenanceInspector, gatePillClass } from './ProvenanceInspector';
+
+const CommandPaletteModal = lazy(() =>
+  import('./CommandPaletteModal').then((m) => ({ default: m.CommandPaletteModal })),
+);
 
 interface NavProductItem {
   to: string;
@@ -67,7 +71,21 @@ export const StudioShell: React.FC = () => {
     inspectorTab,
     setInspectorTab,
     setActiveProduct,
+    highlightedPillar,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
   } = useStudioStore();
+
+  useEffect(() => {
+    const onGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setCommandPaletteOpen(!useStudioStore.getState().commandPaletteOpen);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, [setCommandPaletteOpen]);
 
   const activeProduct = useMemo(
     () => productFromPathname(location.pathname),
@@ -159,6 +177,17 @@ export const StudioShell: React.FC = () => {
         </div>
 
         <div className="lm-topbar-meta">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setCommandPaletteOpen(true)}
+            aria-label="Open command palette"
+            data-testid="command-palette-trigger"
+          >
+            Jump <Kbd>⌘K</Kbd>
+          </Button>
+
           <span
             className="lm-sha-pill"
             title={`Active Asset SHA-256: ${activeAssetSha}`}
@@ -207,7 +236,17 @@ export const StudioShell: React.FC = () => {
           <div className="sd-card">
             <span className="sd-eyebrow">Products</span>
             <ul className="lm-nav-list">
-              <li><NavLink to="/" end className={({ isActive }) => `lm-nav-link ${isActive ? 'lm-nav-link--active' : ''}`}><span className="lm-nav-name">Overview</span><span className="lm-nav-desc">Platform home</span></NavLink></li>
+              <li>
+                <NavLink
+                  to="/"
+                  end
+                  className={({ isActive }) => `lm-nav-link ${isActive ? 'lm-nav-link--active' : ''}`}
+                  data-testid="nav-home"
+                >
+                  <span className="lm-nav-name">Overview</span>
+                  <span className="lm-nav-desc">Platform home</span>
+                </NavLink>
+              </li>
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
                   <NavLink
@@ -222,6 +261,18 @@ export const StudioShell: React.FC = () => {
                   </NavLink>
                 </li>
               ))}
+              <li>
+                <NavLink
+                  to="/procedural-csg"
+                  className={({ isActive }) =>
+                    `lm-nav-link ${isActive ? 'lm-nav-link--active' : ''}`
+                  }
+                  data-testid="nav-csg"
+                >
+                  <span className="lm-nav-name">CSG · ADR-004</span>
+                  <span className="lm-nav-desc">Typed-Mate Workbench</span>
+                </NavLink>
+              </li>
             </ul>
           </div>
 
@@ -283,8 +334,15 @@ export const StudioShell: React.FC = () => {
           gateEvaluations={activeGateEvaluations}
           bundle={activeBundle}
           trace={traceQuery.data}
+          highlightedPillar={highlightedPillar}
         />
       </div>
+
+      {commandPaletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPaletteModal />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -1,0 +1,360 @@
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppRoutes } from '../App';
+import { GOLDEN_ASSET_FALLBACKS, SIGGRAPH_2026_PILLARS } from '../api/fixtures';
+import { useStudioStore } from '../store/useStudioStore';
+import { ProceduralCsgView } from '../views/ProceduralCsgView';
+import { ShaderView } from '../views/ShaderView';
+import { TwinView } from '../views/TwinView';
+import { ContactView } from '../views/ContactView';
+
+const CSG_SHA_PASS =
+  '912c48302d73c4c101225e17bcde3d3560111b6d7bb5b6a1bf9cd951a9be31cd';
+const CSG_SHA_BLOCKED =
+  'f4b2c1a0d9e876543210fedcba9876543210abcdef1234567890abcdef123456';
+
+function renderApp(initialPath = '/surface') {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH Lab Toys', () => {
+  beforeEach(() => {
+    document.documentElement.dataset.theme = 'research-light';
+    useStudioStore.setState({
+      theme: 'research-light',
+      activeProduct: 'surface',
+      assets: [],
+      activeAssetSha: GOLDEN_ASSET_FALLBACKS.surface.input_sha256,
+      activeGateStatus: 'PASS',
+      activeGateEvaluations: [],
+      activeBundle: null,
+      activeCacheHit: false,
+      inspectorOpen: false,
+      inspectorTab: 'provenance',
+      highlightedPillar: null,
+      commandPaletteOpen: false,
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/v1/health')) {
+          return new Response(
+            JSON.stringify({ status: 'ok', worker_mode: 'mock', version: '0.1.0' }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url.endsWith('/v1/assets')) {
+          return new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        if (url.includes('/v1/research/trace/')) {
+          return new Response(
+            JSON.stringify({
+              product: 'surface',
+              binding_fundamental_limit: 'information',
+              pillars: SIGGRAPH_2026_PILLARS.slice(0, 2).map((p) => ({
+                pillar: p.slug,
+                lab_receipt: `${p.id}.py`,
+                source_sha256: CSG_SHA_PASS,
+              })),
+              why_ladder: {
+                what_changed: 'Area-locked meshing',
+                why_it_helps: 'Prevents shrinkage',
+                why_that_matters: 'Preserves boundary truth',
+                fundamental_limit: 'information',
+                simple_picture: 'Mug under lamp',
+                disproof_test: 'Disable area lock',
+              },
+              everyday_words: ['shape', 'paint', 'shine', 'angle'],
+              review_status: 'draft_awaiting_meaning_review',
+              claims_allowed: false,
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url.endsWith('/v1/surface/procedural-csg')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as {
+            csg_script: string;
+            parts: string[];
+            mates: Array<{ part_a: string; part_b: string; mate_type: string }>;
+            non_manifold_edges: number;
+            brdf_energy_max: number;
+          };
+          const astSafe = !body.csg_script.includes('import ');
+          const connected =
+            body.parts.length <= 1 || body.mates.length >= body.parts.length - 1;
+          const inv2 = body.non_manifold_edges === 0 && body.brdf_energy_max <= 1.0;
+          const passed = astSafe && connected && inv2;
+          return new Response(
+            JSON.stringify({
+              gate_status: passed ? 'PASS' : 'GATED_BLOCKED',
+              ast_safe: astSafe,
+              assembly_connected: connected,
+              script_sha256: CSG_SHA_PASS,
+              evidence_bundle: {
+                schema_version: '1.0.0',
+                run_id: 'run-csg-test',
+                product: 'surface',
+                input_sha256: GOLDEN_ASSET_FALLBACKS.surface.input_sha256,
+                bundle_sha256: passed ? CSG_SHA_PASS : CSG_SHA_BLOCKED,
+                fundamental_limit: 'information',
+                model_id: 'lumen-procedural-csg-v1',
+                params_hash: CSG_SHA_PASS,
+                c2pa_verified: true,
+                gate_status: passed ? 'PASS' : 'GATED_BLOCKED',
+                review_status: 'draft_awaiting_meaning_review',
+                claims_allowed: false,
+                metrics: {
+                  ast_safe: astSafe,
+                  ast_violations: astSafe ? [] : ['forbidden_call:eval', 'forbidden_import'],
+                  script_sha256: CSG_SHA_PASS,
+                  part_count: body.parts.length,
+                  mate_count: body.mates.length,
+                  assembly_connected: connected,
+                  non_manifold_edges: body.non_manifold_edges,
+                  brdf_energy_max: body.brdf_energy_max,
+                  gate_reason: !astSafe
+                    ? 'ast_sandbox_rejected:forbidden_call:eval,forbidden_import'
+                    : !connected
+                      ? 'disconnected_assembly_graph'
+                      : !inv2
+                        ? 'invariant2_manifold_or_brdf_energy_breach'
+                        : 'csg_mates_and_invariant2_verified',
+                },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url.endsWith('/v1/shader/relight')) {
+          const encoder = new TextEncoder();
+          const pass1 = JSON.stringify({
+            pass_index: 1,
+            total_passes: 2,
+            spp_accumulated: 32,
+            frame_time_ms: 4.2,
+            flux_error_pct: 1.4,
+            rmse: 0.042,
+          });
+          const pass2 = JSON.stringify({
+            pass_index: 2,
+            total_passes: 2,
+            spp_accumulated: 64,
+            frame_time_ms: 8.4,
+            flux_error_pct: 0.65,
+            rmse: 0.012,
+          });
+          const complete = JSON.stringify({
+            product: 'shader',
+            metrics: { frame_time_ms: 8.4, flux_error_pct: 0.65, spp: 64, rmse: 0.012 },
+            gate_status: 'PASS',
+            gate_evaluations: [],
+            cache_hit: false,
+            evidence_bundle: {
+              schema_version: '1.0.0',
+              run_id: 'run-shader-test',
+              product: 'shader',
+              input_sha256: GOLDEN_ASSET_FALLBACKS.shader.input_sha256,
+              bundle_sha256: CSG_SHA_PASS,
+              fundamental_limit: 'waiting_or_movement',
+              model_id: 'lumen-mock-shader-v1',
+              params_hash: CSG_SHA_PASS,
+              c2pa_verified: true,
+              gate_status: 'PASS',
+              review_status: 'draft_awaiting_meaning_review',
+              claims_allowed: false,
+            },
+          });
+          const body = `event: progress\ndata: ${pass1}\n\nevent: progress\ndata: ${pass2}\n\nevent: complete\ndata: ${complete}\n\n`;
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode(body));
+                controller.close();
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+          );
+        }
+        if (url.endsWith('/v1/twin/verify')) {
+          return new Response(
+            JSON.stringify({
+              product: 'twin',
+              metrics: {
+                delta_e2000: 0.85,
+                shading_work_saved_pct: 76.8,
+                transfer_rate: 1.0,
+                sightline_interop_verified: true,
+              },
+              gate_status: 'PASS',
+              gate_evaluations: [],
+              cache_hit: false,
+              evidence_bundle: {
+                schema_version: '1.0.0',
+                run_id: 'run-twin-test',
+                product: 'twin',
+                input_sha256: GOLDEN_ASSET_FALLBACKS.twin.input_sha256,
+                bundle_sha256: CSG_SHA_PASS,
+                fundamental_limit: 'incentive_or_proxy_gap',
+                model_id: 'lumen-mock-twin-v1',
+                params_hash: CSG_SHA_PASS,
+                c2pa_verified: true,
+                gate_status: 'PASS',
+                review_status: 'draft_awaiting_meaning_review',
+                claims_allowed: false,
+                sightline_interop: {
+                  peer_platform: 'sightline-vision-os',
+                  peer_schema_version: '1.0.0',
+                  peer_bundle_sha256:
+                    '6a2e462fbff1eb4f853589fd914a98582f0e9a75e2e34138be4b33ee398724aa',
+                  compatible_envelope: true,
+                },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            product: 'surface',
+            metrics: { non_manifold_edges: 0, brdf_energy_max: 0.8 },
+            gate_status: 'PASS',
+            gate_evaluations: [],
+            cache_hit: false,
+            evidence_bundle: {
+              schema_version: '1.0.0',
+              run_id: 'run-generic',
+              product: 'surface',
+              input_sha256: GOLDEN_ASSET_FALLBACKS.surface.input_sha256,
+              bundle_sha256: CSG_SHA_PASS,
+              fundamental_limit: 'information',
+              model_id: 'lumen-mock-v1',
+              params_hash: CSG_SHA_PASS,
+              c2pa_verified: true,
+              gate_status: 'PASS',
+              review_status: 'draft_awaiting_meaning_review',
+              claims_allowed: false,
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens Cmd+K palette, lists all 8 SIGGRAPH pillars, and jumps to pillar receipt tab', async () => {
+    renderApp('/surface');
+    await waitFor(() => {
+      expect(screen.getByTestId('surface-view')).toBeInTheDocument();
+    });
+
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    expect(await screen.findByTestId('command-palette-dialog')).toBeInTheDocument();
+
+    // All 8 SIGGRAPH 2026 pillars + Studio + S2S items are present
+    for (const pillar of SIGGRAPH_2026_PILLARS) {
+      expect(screen.getByTestId(`cmd-item-${pillar.id}`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('cmd-item-home')).toBeInTheDocument();
+    expect(screen.getByTestId('cmd-item-csg')).toBeInTheDocument();
+    expect(screen.getByTestId('cmd-item-s2s')).toBeInTheDocument();
+    expect(screen.getByTestId('cmd-item-s2s-queue')).toBeInTheDocument();
+
+    // Filter and jump to Lab 07 (Twin)
+    const input = screen.getByTestId('command-palette-input');
+    fireEvent.change(input, { target: { value: 'Lab 07' } });
+    expect(screen.getByTestId('cmd-item-lab07')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId('command-palette-dialog'), { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('twin-view')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('why-banner-twin')).toBeInTheDocument();
+    expect(screen.getByTestId('concept-svg-twin')).toBeInTheDocument();
+    expect(useStudioStore.getState().highlightedPillar).toBe(
+      'displays-perception-and-standards',
+    );
+    expect(useStudioStore.getState().inspectorTab).toBe('receipt');
+  });
+
+  it('evaluates ADR-004 CSG presets (Valid, Disconnected, AST Injection) and supports all 4 typed mates', async () => {
+    render(<ProceduralCsgView />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('PASS');
+    });
+    expect(screen.getByTestId('csg-ast-status')).toHaveTextContent('SAFE');
+    expect(screen.getByTestId('csg-connectivity-status')).toHaveTextContent('CONNECTED');
+
+    // All 4 mate types are selectable
+    const mateSelect = screen.getByTestId('csg-mate-type-select');
+    expect(mateSelect).toContainHTML('peg_in_socket');
+    expect(mateSelect).toContainHTML('hinge_axis');
+    expect(mateSelect).toContainHTML('planar_flush');
+    expect(mateSelect).toContainHTML('coaxial');
+
+    // Trigger Disconnected Mate preset
+    fireEvent.click(screen.getByTestId('csg-preset-disconnected'));
+    await waitFor(() => {
+      expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('GATED_BLOCKED');
+    });
+    expect(screen.getByTestId('csg-connectivity-status')).toHaveTextContent('DISCONNECTED');
+
+    // Trigger AST Injection preset
+    fireEvent.click(screen.getByTestId('csg-preset-ast-injection'));
+    await waitFor(() => {
+      expect(screen.getByTestId('csg-ast-status')).toHaveTextContent('REJECTED');
+    });
+    expect(screen.getByTestId('csg-ast-status')).toHaveTextContent('forbidden_import');
+
+    // Restore Valid Connected Assembly
+    fireEvent.click(screen.getByTestId('csg-preset-valid'));
+    await waitFor(() => {
+      expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('PASS');
+    });
+  });
+
+  it('renders enhanced SIGGRAPH lab toys (Contact oscilloscope, Shader 16.6 ms HUD + scrubber, Twin interop inspector)', async () => {
+    const { unmount } = render(<ContactView />);
+    expect(screen.getByTestId('contact-oscilloscope')).toBeInTheDocument();
+    expect(screen.getByTestId('contact-preset-euler')).toBeInTheDocument();
+    unmount();
+
+    const shaderRender = render(<ShaderView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('shader-frame-budget-hud')).toHaveTextContent('16.6 ms');
+    });
+    const scrubber = screen.getByTestId('shader-pass-scrubber') as HTMLInputElement;
+    expect(scrubber.max).toBe('2');
+    fireEvent.change(scrubber, { target: { value: '1' } });
+    expect(screen.getByTestId('shader-progress')).toHaveTextContent('32 spp');
+    shaderRender.unmount();
+
+    render(<TwinView />);
+    await waitFor(() => {
+      expect(screen.getByTestId('twin-interop-inspector')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('twin-interop-inspector')).toHaveTextContent('sightline-vision-os');
+    expect(screen.getByTestId('twin-peer-sha-input')).toBeInTheDocument();
+  });
+});

@@ -2,12 +2,28 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioShell } from './components/StudioShell';
-import { SurfaceView } from './views/SurfaceView';
-import { ContactView } from './views/ContactView';
-import { ShaderView } from './views/ShaderView';
-import { MotionView } from './views/MotionView';
-import { TwinView } from './views/TwinView';
-import { HomeView } from './views/HomeView';
+
+const HomeView = lazy(() =>
+  import('./views/HomeView').then((m) => ({ default: m.HomeView })),
+);
+const SurfaceView = lazy(() =>
+  import('./views/SurfaceView').then((m) => ({ default: m.SurfaceView })),
+);
+const ContactView = lazy(() =>
+  import('./views/ContactView').then((m) => ({ default: m.ContactView })),
+);
+const ShaderView = lazy(() =>
+  import('./views/ShaderView').then((m) => ({ default: m.ShaderView })),
+);
+const MotionView = lazy(() =>
+  import('./views/MotionView').then((m) => ({ default: m.MotionView })),
+);
+const TwinView = lazy(() =>
+  import('./views/TwinView').then((m) => ({ default: m.TwinView })),
+);
+const ProceduralCsgView = lazy(() =>
+  import('./views/ProceduralCsgView').then((m) => ({ default: m.ProceduralCsgView })),
+);
 
 // Scale-model pages (/s2s/*): split into their own chunk with their CSS and fonts,
 // so the initial bundle budget only covers Lumen Studio.
@@ -22,6 +38,15 @@ const queryClient = new QueryClient({
   },
 });
 
+const LazyStage: React.FC<{ label: string; children: React.ReactNode }> = ({
+  label,
+  children,
+}) => (
+  <Suspense fallback={<div className="sd-card" role="status">{label}</div>}>
+    {children}
+  </Suspense>
+);
+
 export const AppRoutes: React.FC = () => (
   <Routes>
     <Route
@@ -33,12 +58,70 @@ export const AppRoutes: React.FC = () => (
       }
     />
     <Route element={<StudioShell />}>
-      <Route path="/" element={<HomeView />} />
-      <Route path="/surface" element={<SurfaceView />} />
-      <Route path="/contact" element={<ContactView />} />
-      <Route path="/shader" element={<ShaderView />} />
-      <Route path="/motion" element={<MotionView />} />
-      <Route path="/twin" element={<TwinView />} />
+      <Route
+        path="/"
+        element={
+          <LazyStage label="Loading Lumen Studio...">
+            <HomeView />
+          </LazyStage>
+        }
+      />
+      <Route
+        path="/surface"
+        element={
+          <LazyStage label="Loading Surface...">
+            <SurfaceView />
+          </LazyStage>
+        }
+      />
+      <Route
+        path="/contact"
+        element={
+          <LazyStage label="Loading Contact...">
+            <ContactView />
+          </LazyStage>
+        }
+      />
+      <Route
+        path="/shader"
+        element={
+          <LazyStage label="Loading Shader...">
+            <ShaderView />
+          </LazyStage>
+        }
+      />
+      <Route
+        path="/motion"
+        element={
+          <LazyStage label="Loading Motion...">
+            <MotionView />
+          </LazyStage>
+        }
+      />
+      <Route
+        path="/twin"
+        element={
+          <LazyStage label="Loading Twin...">
+            <TwinView />
+          </LazyStage>
+        }
+      />
+      <Route
+        path="/procedural-csg"
+        element={
+          <LazyStage label="Loading CSG Workbench...">
+            <ProceduralCsgView />
+          </LazyStage>
+        }
+      />
+      <Route
+        path="/csg"
+        element={
+          <LazyStage label="Loading CSG Workbench...">
+            <ProceduralCsgView />
+          </LazyStage>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Route>
   </Routes>

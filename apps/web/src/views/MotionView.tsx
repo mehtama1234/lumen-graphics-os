@@ -4,6 +4,7 @@ import { isAbortError, retargetMotion } from '../api/client';
 import { GOLDEN_ASSET_FALLBACKS } from '../api/fixtures';
 import type { ProductResponse } from '../api/types';
 import { useStudioStore } from '../store/useStudioStore';
+import { PRODUCT_CONCEPTS, ProductWhyBanner } from '../components/ConceptExplainer';
 
 function asNumber(val: unknown, fallback = 0): number {
   return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
@@ -137,10 +138,6 @@ export const MotionView: React.FC = () => {
             <h2 className="sd-section-title">
               Lumen Motion — Physics-Constrained FK Retargeting &amp; 3D World Memory
             </h2>
-            <p className="lm-product-subtitle">
-              Floor-locked articulated forward kinematics and 3D-memory camera-loop
-              anchoring grounded in SIGGRAPH 2026 Labs 05 &amp; 06.
-            </p>
           </div>
           {response && (
             <span className="sd-badge">
@@ -148,6 +145,7 @@ export const MotionView: React.FC = () => {
             </span>
           )}
         </div>
+        <ProductWhyBanner concept={PRODUCT_CONCEPTS.motion} />
 
         <div className="lm-controls-bar">
           <label className="lm-field">

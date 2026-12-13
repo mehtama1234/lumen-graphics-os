@@ -124,7 +124,7 @@ export const CLAIMS: Claim[] = [
   { id: 'L-07', claim: 'Contact live feed rate', value: '60 Hz', kind: 'code', src: 'apps/api/main.py:70', quote: 'CONTACT_TICK_HZ = 60.0' },
   { id: 'L-08', claim: 'Passes in a streamed relight', value: '4', kind: 'code', src: 'apps/api/main.py:521', quote: 'total_passes = 4' },
   { id: 'L-09', claim: 'Live-feed ticket lifetime', value: '30 s', kind: 'code', src: 'apps/api/main.py:413', quote: 'return {"ticket": ticket, "expires_in": 30}' },
-  { id: 'L-10', claim: 'Largest upload in the asset queue', value: '20 MB', kind: 'code', src: 'apps/web/src/components/StudioShell.tsx:243', quote: '…\'jpeg\', \'webp\', \'usda\', \'usdc\', \'usd\', \'usdz\', \'obj\', \'glb\', \'gltf\']} maxMB={20} files={uploadFiles}' },
+  { id: 'L-10', claim: 'Largest upload in the asset queue', value: '20 MB', kind: 'code', src: 'apps/web/src/components/StudioShell.tsx:294', quote: '…\'jpeg\', \'webp\', \'usda\', \'usdc\', \'usd\', \'usdz\', \'obj\', \'glb\', \'gltf\']} maxMB={20} files={uploadFiles}' },
   { id: 'L-11', claim: 'Initial JavaScript budget (gzip)', value: '150 kB', kind: 'code', src: 'apps/web/size-budget.json:2', quote: '"initial_js_gzip_kb": 150,' },
   { id: 'L-17', claim: 'Browser end-to-end tests', value: '12', kind: 'doc', note: 'Not run here: needs a private package token and a browser install.', src: 'TEST_READY.md:15', quote: '| **Opaque-Box E2E Suite** | `e2e/lumen.spec.ts` | 12 Playwright tests across Tiers 1–4; 31/31 exact `data-testid` alignment with `PROJECT.m…' },
   { id: 'L-18', claim: 'Python tests re-run here', value: '96 passed · 2 skipped', src: 'LUMEN_WORKER_MODE=mock pytest tests specs/acceptance · re-run 2026-12-12', kind: 'run', note: 'The 2 skips are Postgres tests that need a database URL.' },

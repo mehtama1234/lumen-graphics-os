@@ -4,6 +4,8 @@ import type {
   CreateAssetRequest,
   HealthResponse,
   MotionRequest,
+  ProceduralCsgRequest,
+  ProceduralCsgResponse,
   ProductName,
   ProductResponse,
   ResearchTraceResponse,
@@ -199,6 +201,17 @@ export function runProductWithDefaults(
   return requestJson<ProductResponse>(PRODUCT_RUN_PATHS[product], {
     method: 'POST',
     body: JSON.stringify({ input_sha256: inputSha256 }),
+    signal,
+  });
+}
+
+export function evaluateProceduralCsg(
+  payload: ProceduralCsgRequest,
+  signal?: AbortSignal,
+): Promise<ProceduralCsgResponse> {
+  return requestJson<ProceduralCsgResponse>('/v1/surface/procedural-csg', {
+    method: 'POST',
+    body: JSON.stringify(payload),
     signal,
   });
 }

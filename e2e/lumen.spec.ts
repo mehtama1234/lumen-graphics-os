@@ -114,11 +114,13 @@ async function setToggleState(locator: Locator, desired: boolean): Promise<void>
 }
 
 const ROUTES = [
+  { product: 'home', path: '/', navTestId: 'nav-home', viewTestId: 'home-view' },
   { product: 'surface', path: '/surface', navTestId: 'nav-surface', viewTestId: 'surface-view' },
   { product: 'contact', path: '/contact', navTestId: 'nav-contact', viewTestId: 'contact-view' },
   { product: 'shader', path: '/shader', navTestId: 'nav-shader', viewTestId: 'shader-view' },
   { product: 'motion', path: '/motion', navTestId: 'nav-motion', viewTestId: 'motion-view' },
   { product: 'twin', path: '/twin', navTestId: 'nav-twin', viewTestId: 'twin-view' },
+  { product: 'csg', path: '/procedural-csg', navTestId: 'nav-csg', viewTestId: 'csg-view' },
 ] as const;
 
 const VIEWPORTS = [
@@ -128,13 +130,16 @@ const VIEWPORTS = [
 
 const THEMES = ['research-light', 'research-dark'] as const;
 
-test.describe('Tier 1 — Root Redirect & Smoke Health', () => {
-  test('root / redirects to /surface and renders provenance, C2PA badge, and 5-rung Why-Ladder', async ({
+test.describe('Tier 1 — Platform Home & Surface Provenance Smoke Health', () => {
+  test('root / renders HomeView cleanly and navigates to /surface with provenance, C2PA badge, and 5-rung Why-Ladder', async ({
     page,
   }) => {
     const guards = attachRuntimeGuards(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/', { waitUntil: 'load' });
+
+    await expect(page.getByTestId('home-view')).toBeVisible();
+    await page.getByTestId('nav-surface').click();
 
     await expect(page).toHaveURL(/\/surface$/);
     await expect(page.getByTestId('surface-view')).toBeVisible();
@@ -148,10 +153,10 @@ test.describe('Tier 1 — Root Redirect & Smoke Health', () => {
   });
 });
 
-test.describe('Tier 2 — Route, Viewport, and Theme Matrix (5 x 2 x 2)', () => {
+test.describe('Tier 2 — Route, Viewport, and Theme Matrix (8 x 2 x 2)', () => {
   for (const viewport of VIEWPORTS) {
     for (const theme of THEMES) {
-      test(`all 5 routes render cleanly on ${viewport.name} (${viewport.width}x${viewport.height}) in ${theme}`, async ({
+      test(`all 7 Studio routes + /s2s render cleanly on ${viewport.name} (${viewport.width}x${viewport.height}) in ${theme}`, async ({
         page,
       }) => {
         const guards = attachRuntimeGuards(page);
@@ -166,8 +171,14 @@ test.describe('Tier 2 — Route, Viewport, and Theme Matrix (5 x 2 x 2)', () => 
         for (const route of ROUTES) {
           await test.step(`${route.path} (${viewport.name}, ${theme})`, async () => {
             await page.getByTestId(route.navTestId).click();
-            await expect(page).toHaveURL(new RegExp(`${route.path}$`));
-            await expect(page.getByTestId(route.viewTestId)).toBeVisible();
+            if (route.path === '/') {
+              await expect(page).toHaveURL(/\/$/);
+            } else {
+              await expect(page).toHaveURL(new RegExp(`${route.path}$`));
+            }
+            const view = page.getByTestId(route.viewTestId);
+            await expect(view).toBeVisible();
+            await expect(view.locator('svg.lm-concept-svg').first()).toBeVisible();
 
             const activeTheme = await page.evaluate(
               () => document.documentElement.dataset.theme ?? '',
@@ -193,6 +204,20 @@ test.describe('Tier 2 — Route, Viewport, and Theme Matrix (5 x 2 x 2)', () => 
             guards.assertClean();
           });
         }
+
+        await test.step(`/s2s (${viewport.name}, ${theme})`, async () => {
+          await page.goto('/s2s', { waitUntil: 'load' });
+          await expect(page.locator('.s2s')).toBeVisible();
+          const overflow = await page.evaluate(() => ({
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+          }));
+          expect(
+            overflow.scrollWidth,
+            `Horizontal overflow on /s2s (${viewport.name}, ${theme}): scrollWidth=${overflow.scrollWidth} > clientWidth=${overflow.clientWidth}`,
+          ).toBeLessThanOrEqual(overflow.clientWidth);
+          guards.assertClean();
+        });
       });
     }
   }
@@ -393,6 +418,117 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
       .not.toBe(firstSha);
     await expect(page.getByTestId('bundle-sha256')).toHaveText(SHA256_REGEX);
     await expect(page.getByTestId('gate-status-pill')).toContainText(ANY_GATE_REGEX);
+    await expect(page.getByTestId('twin-interop-inspector')).toBeVisible();
+
+    guards.assertClean();
+  });
+
+  test('Cmd+K command palette jumps across Home, ADR-004 CSG workbench, /s2s, and SIGGRAPH 2026 pillars on desktop & mobile', async ({
+    page,
+  }) => {
+    const guards = attachRuntimeGuards(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/surface', { waitUntil: 'load' });
+    await expect(page.getByTestId('surface-view')).toBeVisible();
+
+    // Open via keyboard shortcut Control+k on desktop
+    await page.keyboard.press('Control+k');
+    await expect(page.getByTestId('command-palette-dialog')).toBeVisible();
+
+    // Jump to ADR-004 CSG Workbench (/procedural-csg)
+    await page.getByTestId('command-palette-input').fill('ADR-004');
+    await page.getByTestId('cmd-item-csg').click();
+    await expect(page).toHaveURL(/\/procedural-csg$/);
+    await expect(page.getByTestId('csg-view')).toBeVisible();
+
+    // Reopen via topbar button and jump to SIGGRAPH 2026 Lab 07 pillar
+    await page.getByTestId('command-palette-trigger').click();
+    await expect(page.getByTestId('command-palette-dialog')).toBeVisible();
+    await page.getByTestId('command-palette-input').fill('Lab 07');
+    await page.getByTestId('cmd-item-lab07').click();
+    await expect(page).toHaveURL(/\/twin$/);
+    await expect(page.getByTestId('twin-view')).toBeVisible();
+    await expect(page.getByTestId('highlighted-pillar-badge')).toContainText(
+      'displays-perception-and-standards',
+    );
+
+    // Reopen and jump to /s2s Scale Model
+    await page.getByTestId('command-palette-trigger').click();
+    await expect(page.getByTestId('command-palette-dialog')).toBeVisible();
+    await page.getByTestId('command-palette-input').fill('Scale Model');
+    await page.getByTestId('cmd-item-s2s').click();
+    await expect(page).toHaveURL(/\/s2s$/);
+    await expect(page.locator('.s2s')).toBeVisible();
+
+    // Mobile (390x844) Cmd+K test back in Studio
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/surface', { waitUntil: 'load' });
+    await expect(page.getByTestId('surface-view')).toBeVisible();
+    await page.getByTestId('command-palette-trigger').click();
+    await expect(page.getByTestId('command-palette-dialog')).toBeVisible();
+    await page.getByTestId('command-palette-input').fill('Home');
+    await page.getByTestId('cmd-item-home').click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId('home-view')).toBeVisible();
+
+    guards.assertClean();
+  });
+
+  test('/procedural-csg (and /csg alias): live ADR-004 Procedural CSG workbench verifies PASS, Disconnected Mate, AST Injection, and recovery', async ({
+    page,
+  }) => {
+    const guards = attachRuntimeGuards(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Verify /csg alias resolves cleanly
+    await page.goto('/csg', { waitUntil: 'load' });
+    await expect(page.getByTestId('csg-view')).toBeVisible();
+
+    // Verify canonical /procedural-csg route
+    await page.goto('/procedural-csg', { waitUntil: 'load' });
+    await expect(page.getByTestId('csg-view')).toBeVisible();
+
+    // Initial valid connected assembly -> PASS
+    await expect(page.getByTestId('csg-gate-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('gate-status-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('csg-ast-status')).toContainText(/SAFE/i);
+    await expect(page.getByTestId('csg-connectivity-status')).toContainText(/CONNECTED/i);
+    await expect(page.getByTestId('bundle-sha256')).toHaveText(SHA256_REGEX);
+
+    // Disconnected mate preset -> GATED_BLOCKED
+    await page.getByTestId('csg-preset-disconnected').click();
+    await expect(page.getByTestId('csg-gate-pill')).toContainText(NON_PASS_GATE_REGEX);
+    await expect(page.getByTestId('gate-status-pill')).toContainText(NON_PASS_GATE_REGEX);
+    await expect(page.getByTestId('csg-connectivity-status')).toContainText(/DISCONNECTED/i);
+
+    // AST injection preset -> GATED_BLOCKED with forbidden_import
+    await page.getByTestId('csg-preset-ast-injection').click();
+    await expect(page.getByTestId('csg-gate-pill')).toContainText(NON_PASS_GATE_REGEX);
+    await expect(page.getByTestId('csg-ast-status')).toContainText(/REJECTED/i);
+    await expect(page.getByTestId('csg-ast-status')).toContainText(/forbidden_import/i);
+
+    // Recovery back to valid connected assembly -> PASS
+    await page.getByTestId('csg-preset-valid').click();
+    await expect(page.getByTestId('csg-gate-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('gate-status-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('bundle-sha256')).toHaveText(SHA256_REGEX);
+
+    guards.assertClean();
+  });
+
+  test('enhanced SIGGRAPH lab toys render cleanly (Contact oscilloscope, Shader 16.6 ms HUD + scrubber)', async ({
+    page,
+  }) => {
+    const guards = attachRuntimeGuards(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await page.goto('/contact', { waitUntil: 'load' });
+    await expect(page.getByTestId('contact-oscilloscope')).toBeVisible();
+    await expect(page.getByTestId('contact-preset-euler')).toBeVisible();
+
+    await page.goto('/shader', { waitUntil: 'load' });
+    await expect(page.getByTestId('shader-frame-budget-hud')).toContainText('16.6 ms');
+    await expect(page.getByTestId('shader-pass-scrubber')).toBeVisible();
 
     guards.assertClean();
   });
@@ -421,11 +557,11 @@ test.describe('Tier 4 — Cross-Product Stateful Asset Pinning Workflow', () => 
     const pinnedAssetSha = (await activeAssetSha.innerText()).trim();
 
     const traversalOrder = [
-      ROUTES[1], // /contact
-      ROUTES[2], // /shader
-      ROUTES[3], // /motion
-      ROUTES[4], // /twin
-      ROUTES[0], // /surface
+      ROUTES[2], // /contact
+      ROUTES[3], // /shader
+      ROUTES[4], // /motion
+      ROUTES[5], // /twin
+      ROUTES[1], // /surface
     ];
 
     for (const route of traversalOrder) {

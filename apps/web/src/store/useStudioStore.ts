@@ -22,6 +22,8 @@ interface StudioState {
   activeCacheHit: boolean;
   inspectorOpen: boolean;
   inspectorTab: InspectorTab;
+  highlightedPillar: string | null;
+  commandPaletteOpen: boolean;
 
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
@@ -33,6 +35,8 @@ interface StudioState {
   setLiveGateStatus: (status: GateStatus) => void;
   setInspectorOpen: (open: boolean) => void;
   setInspectorTab: (tab: InspectorTab) => void;
+  setHighlightedPillar: (slug: string | null) => void;
+  setCommandPaletteOpen: (open: boolean) => void;
 }
 
 function applyThemeToDocument(theme: ThemeMode): void {
@@ -52,6 +56,8 @@ export const useStudioStore = create<StudioState>((set) => ({
   activeCacheHit: false,
   inspectorOpen: false,
   inspectorTab: 'provenance',
+  highlightedPillar: null,
+  commandPaletteOpen: false,
 
   setTheme: (theme) => {
     applyThemeToDocument(theme);
@@ -104,4 +110,8 @@ export const useStudioStore = create<StudioState>((set) => ({
   setInspectorOpen: (open) => set({ inspectorOpen: open }),
 
   setInspectorTab: (tab) => set({ inspectorTab: tab }),
+
+  setHighlightedPillar: (slug) => set({ highlightedPillar: slug }),
+
+  setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
 }));

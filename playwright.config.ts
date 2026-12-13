@@ -34,6 +34,10 @@ const fallbackExecutablePath =
     ? systemChromePath
     : undefined;
 
+const apiPort = process.env.LUMEN_E2E_API_PORT || '8000';
+const webPort = process.env.LUMEN_E2E_WEB_PORT || '4173';
+const hasCustomPorts = Boolean(process.env.LUMEN_E2E_API_PORT || process.env.LUMEN_E2E_WEB_PORT);
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -46,7 +50,7 @@ export default defineConfig({
   },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: `http://127.0.0.1:${webPort}`,
     headless: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -66,16 +70,16 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `${uvicornBin} apps.api.main:app --host 127.0.0.1 --port 8000`,
-      url: 'http://127.0.0.1:8000/v1/health',
-      reuseExistingServer: !process.env.CI,
+      command: `${uvicornBin} apps.api.main:app --host 127.0.0.1 --port ${apiPort}`,
+      url: `http://127.0.0.1:${apiPort}/v1/health`,
+      reuseExistingServer: !process.env.CI && !hasCustomPorts,
       timeout: 60_000,
       env: backendEnv,
     },
     {
-      command: 'pnpm --filter web preview --host 127.0.0.1 --port 4173',
-      url: 'http://127.0.0.1:4173',
-      reuseExistingServer: !process.env.CI,
+      command: `pnpm --filter web preview --host 127.0.0.1 --port ${webPort}`,
+      url: `http://127.0.0.1:${webPort}`,
+      reuseExistingServer: !process.env.CI && !hasCustomPorts,
       timeout: 60_000,
     },
   ],

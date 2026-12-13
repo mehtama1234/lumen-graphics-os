@@ -5,6 +5,7 @@ import { GOLDEN_ASSET_FALLBACKS } from '../api/fixtures';
 import type { ProductResponse, ShaderProgressEvent } from '../api/types';
 import { useStudioStore } from '../store/useStudioStore';
 import { readSdToken } from '../utils/themeTokens';
+import { PRODUCT_CONCEPTS, ProductWhyBanner } from '../components/ConceptExplainer';
 
 function asNumber(val: unknown, fallback = 0): number {
   return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
@@ -21,6 +22,8 @@ export const ShaderView: React.FC = () => {
   const [maxBounces, setMaxBounces] = useState(4);
 
   const [progress, setProgress] = useState<ShaderProgressEvent | null>(null);
+  const [passes, setPasses] = useState<ShaderProgressEvent[]>([]);
+  const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [response, setResponse] = useState<ProductResponse | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +48,8 @@ export const ShaderView: React.FC = () => {
       abortRef.current = controller;
       setStreaming(true);
       setError(null);
+      setPasses([]);
+      setScrubIndex(null);
       try {
         await streamShaderRelight(
           {
@@ -60,6 +65,7 @@ export const ShaderView: React.FC = () => {
             onProgress: (ev) => {
               if (!controller.signal.aborted) {
                 setProgress(ev);
+                setPasses((prev) => [...prev, ev]);
               }
             },
             onComplete: (res) => {
@@ -101,20 +107,25 @@ export const ShaderView: React.FC = () => {
     };
   }, [activeAssetSha, runRelight]);
 
+  const activePass =
+    scrubIndex !== null && passes[scrubIndex] ? passes[scrubIndex] : progress;
   const metrics = response?.metrics ?? {};
   const frameTimeMs =
-    progress?.frame_time_ms ?? asNumber(metrics.frame_time_ms, 8.4);
+    activePass?.frame_time_ms ?? asNumber(metrics.frame_time_ms, 8.4);
   const fluxErrorPct =
-    progress?.flux_error_pct ?? asNumber(metrics.flux_error_pct, 0.68);
+    activePass?.flux_error_pct ?? asNumber(metrics.flux_error_pct, 0.68);
   const sppAccumulated =
-    progress?.spp_accumulated ?? asNumber(metrics.spp, spp);
+    activePass?.spp_accumulated ?? asNumber(metrics.spp, spp);
   const rmse =
-    progress?.rmse ?? asNumber(metrics.guided_rmse ?? metrics.rmse, 0.0125);
-  const progressPct = progress
-    ? Math.min(100, Math.round((progress.pass_index / Math.max(1, progress.total_passes)) * 100))
+    activePass?.rmse ?? asNumber(metrics.guided_rmse ?? metrics.rmse, 0.0125);
+  const progressPct = activePass
+    ? Math.min(100, Math.round((activePass.pass_index / Math.max(1, activePass.total_passes)) * 100))
     : response
       ? 100
       : 0;
+  const frameBudgetMs = 16.6;
+  const withinBudget = frameTimeMs <= frameBudgetMs;
+  const budgetBarPct = Math.min(100, Math.round((frameTimeMs / 33.2) * 100));
 
   // Draw progressive light-transport preview grid on Canvas using computed tokens
   useEffect(() => {
@@ -133,7 +144,7 @@ export const ShaderView: React.FC = () => {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    const grid = progress?.preview_grid;
+    const grid = activePass?.preview_grid;
     const rows = grid && grid.length > 0 ? grid.length : 8;
     const cols = grid && grid[0] && grid[0].length > 0 ? grid[0].length : 12;
     const cellW = w / cols;
@@ -167,7 +178,18 @@ export const ShaderView: React.FC = () => {
         ctx.strokeRect(c * cellW, r * cellH, cellW, cellH);
       }
     }
-  }, [theme, progress, lightAzimuthDeg, lightElevationDeg, exposure]);
+  }, [theme, activePass, lightAzimuthDeg, lightElevationDeg, exposure]);
+
+  // RMSE convergence polyline points across recorded passes
+  const rmseMax = Math.max(0.05, ...passes.map((p) => p.rmse));
+  const rmsePoints = passes
+    .map((p, idx) => {
+      const x = passes.length <= 1 ? 160 : 20 + (idx / (passes.length - 1)) * 280;
+      const y = 110 - (p.rmse / rmseMax) * 84;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+  const activeScrubVal = scrubIndex !== null ? scrubIndex + 1 : Math.max(1, passes.length);
 
   return (
     <section className="lm-stage" data-testid="shader-view">
@@ -180,15 +202,12 @@ export const ShaderView: React.FC = () => {
             <h2 className="sd-section-title">
               Lumen Shader — SSE Progressive Neural Relighting
             </h2>
-            <p className="lm-product-subtitle">
-              Defensive mixture importance sampling &amp; progressive light-transport
-              streaming grounded in SIGGRAPH 2026 Lab 03.
-            </p>
           </div>
           <span className="sd-badge">
             {streaming ? 'SSE Streaming...' : `Complete (${progressPct}%)`}
           </span>
         </div>
+        <ProductWhyBanner concept={PRODUCT_CONCEPTS.shader} />
 
         <div className="lm-controls-bar">
           <label className="lm-field">
@@ -288,13 +307,59 @@ export const ShaderView: React.FC = () => {
         <div className="lm-viz-frame" data-testid="shader-progress">
           <div className="lm-asset-header">
             <span className="sd-eyebrow">
-              SSE Pass Progress ({progress?.pass_index ?? (response ? 1 : 0)}/
-              {progress?.total_passes ?? 1})
+              SSE Pass Progress ({activePass?.pass_index ?? (response ? 1 : 0)}/
+              {activePass?.total_passes ?? Math.max(1, passes.length)})
             </span>
             <span className="sd-badge">{sppAccumulated} spp</span>
           </div>
           <div className="sd-progress-track">
             <div className="sd-progress-fill" style={{ width: `${progressPct}%` }} />
+          </div>
+
+          <div className="lm-asset-header">
+            <label className="lm-field lm-field--grow">
+              <span className="lm-field-label">
+                Progressive Pass Scrubber (Pass {activeScrubVal} / {Math.max(1, passes.length)})
+              </span>
+              <input
+                type="range"
+                className="lm-range lm-range--wide"
+                min={1}
+                max={Math.max(1, passes.length)}
+                step={1}
+                value={activeScrubVal}
+                disabled={passes.length <= 1}
+                onChange={(e) => setScrubIndex(Number(e.target.value) - 1)}
+                data-testid="shader-pass-scrubber"
+                aria-label="Scrub streamed SSE relighting passes"
+              />
+            </label>
+            {scrubIndex !== null && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setScrubIndex(null)}
+              >
+                Live Latest
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="lm-viz-frame" data-testid="shader-frame-budget-hud">
+          <div className="lm-asset-header">
+            <span className="sd-eyebrow">16.6 ms Frame-Budget HUD (60 FPS Target)</span>
+            <span className={withinBudget ? 'sd-pill sd-pill--ok' : 'sd-pill sd-pill--danger'}>
+              {withinBudget ? 'PASS' : 'OVER BUDGET'} · {frameTimeMs.toFixed(2)} ms / 16.6 ms
+            </span>
+          </div>
+          <div className="lm-budget-track">
+            <div
+              className={`lm-budget-fill ${withinBudget ? 'lm-budget-fill--ok' : 'lm-budget-fill--danger'}`}
+              style={{ width: `${budgetBarPct}%` }}
+            />
+            <span className="lm-budget-marker" title="16.6 ms 60 FPS gate" />
           </div>
         </div>
 
@@ -323,15 +388,61 @@ export const ShaderView: React.FC = () => {
           </div>
         </div>
 
-        <div className="lm-viz-frame">
-          <span className="sd-eyebrow">Progressive Radiance Preview Grid</span>
-          <canvas
-            ref={canvasRef}
-            className="lm-canvas"
-            width={600}
-            height={210}
-            aria-label="Progressive radiance preview grid"
-          />
+        <div className="lm-viz-grid">
+          <div className="lm-viz-frame">
+            <span className="sd-eyebrow">Progressive Radiance Preview Grid</span>
+            <canvas
+              ref={canvasRef}
+              className="lm-canvas"
+              width={600}
+              height={210}
+              aria-label="Progressive radiance preview grid"
+            />
+          </div>
+
+          <div className="lm-viz-frame">
+            <span className="sd-eyebrow">RMSE Convergence Curve ({passes.length} passes)</span>
+            <svg
+              className="lm-svg"
+              viewBox="0 0 320 130"
+              role="img"
+              aria-label="RMSE convergence curve across progressive SSE passes"
+            >
+              <line x1="20" y1="110" x2="300" y2="110" stroke="var(--sd-border)" strokeWidth="1" />
+              <line x1="20" y1="20" x2="20" y2="110" stroke="var(--sd-border)" strokeWidth="1" />
+              {passes.length > 1 && (
+                <polyline
+                  fill="none"
+                  stroke="var(--sd-accent-1)"
+                  strokeWidth="2.2"
+                  points={rmsePoints}
+                />
+              )}
+              {passes.map((p, idx) => {
+                const x = passes.length <= 1 ? 160 : 20 + (idx / (passes.length - 1)) * 280;
+                const y = 110 - (p.rmse / rmseMax) * 84;
+                const isSelected = activePass?.pass_index === p.pass_index;
+                return (
+                  <circle
+                    key={p.pass_index}
+                    cx={x}
+                    cy={y}
+                    r={isSelected ? 5 : 3.2}
+                    fill={isSelected ? 'var(--sd-ok)' : 'var(--sd-accent-1)'}
+                  />
+                );
+              })}
+              <text
+                x="26"
+                y="16"
+                fill="var(--sd-muted)"
+                fontSize="9"
+                fontFamily="var(--sd-font-mono)"
+              >
+                pass {activePass?.pass_index ?? 0}: rmse={rmse.toFixed(4)}
+              </text>
+            </svg>
+          </div>
         </div>
       </div>
     </section>

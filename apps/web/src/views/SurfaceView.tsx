@@ -5,6 +5,7 @@ import { GOLDEN_ASSET_FALLBACKS } from '../api/fixtures';
 import type { ProductResponse } from '../api/types';
 import { useStudioStore } from '../store/useStudioStore';
 import { readSdToken } from '../utils/themeTokens';
+import { PRODUCT_CONCEPTS, ProductWhyBanner } from '../components/ConceptExplainer';
 
 function asNumber(val: unknown, fallback = 0): number {
   return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
@@ -190,10 +191,6 @@ export const SurfaceView: React.FC = () => {
           <div>
             <span className="sd-eyebrow">Product 1 · Invariant 2 · Limit: Information</span>
             <h2 className="sd-section-title">Lumen Surface — Watertight SDF &amp; OpenPBR BRDF</h2>
-            <p className="lm-product-subtitle">
-              Area-locked Laplacian mesh smoothing and energy-conserving multi-angle SVBRDF
-              separation grounded in SIGGRAPH 2026 Labs 01 &amp; 04.
-            </p>
           </div>
           {response && (
             <span className="sd-badge">
@@ -201,6 +198,7 @@ export const SurfaceView: React.FC = () => {
             </span>
           )}
         </div>
+        <ProductWhyBanner concept={PRODUCT_CONCEPTS.surface} />
 
         <div className="lm-controls-bar">
           <label className="lm-field">

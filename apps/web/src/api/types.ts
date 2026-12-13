@@ -87,7 +87,7 @@ export interface EvidenceBundle {
   gate_status: GateStatus;
   review_status: ReviewStatus;
   claims_allowed: boolean;
-  siggraph_trace: SiggraphTrace;
+  siggraph_trace?: SiggraphTrace;
   metrics?: Record<string, unknown>;
   openusd_uri?: string;
   c2pa_manifest?: C2PAManifest;
@@ -211,4 +211,55 @@ export interface TwinRequest {
   color_profile: ColorProfile;
   usd_layer_override: string;
   sightline_bundle_sha256?: string | null;
+}
+
+export type MateType = 'peg_in_socket' | 'hinge_axis' | 'planar_flush' | 'coaxial';
+
+export interface TypedMate {
+  part_a: string;
+  part_b: string;
+  mate_type: MateType;
+}
+
+export interface ProceduralCsgRequest {
+  input_sha256: string;
+  csg_script: string;
+  parts: string[];
+  mates: TypedMate[];
+  non_manifold_edges: number;
+  brdf_energy_max: number;
+}
+
+export interface ProceduralCsgMetrics {
+  ast_safe: boolean;
+  ast_violations: string[];
+  script_sha256: string;
+  part_count: number;
+  mate_count: number;
+  assembly_connected: boolean;
+  non_manifold_edges: number;
+  brdf_energy_max: number;
+  gate_reason: string;
+}
+
+export interface ProceduralCsgResponse {
+  gate_status: GateStatus;
+  ast_safe: boolean;
+  assembly_connected: boolean;
+  script_sha256: string;
+  evidence_bundle: EvidenceBundle;
+}
+
+export interface SiggraphPillarNavItem {
+  id: string;
+  labId: string;
+  slug: string;
+  title: string;
+  product: ProductName;
+  route: string;
+  limit: FundamentalLimit;
+  subtheme: string;
+  whyQuestion: string;
+  plainAnswer: string;
+  disproofTest: string;
 }

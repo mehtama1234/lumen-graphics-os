@@ -13,6 +13,7 @@ import type {
 } from '../api/types';
 import { useStudioStore } from '../store/useStudioStore';
 import { readSdToken } from '../utils/themeTokens';
+import { PRODUCT_CONCEPTS, ProductWhyBanner } from '../components/ConceptExplainer';
 
 type WsStatus = 'Connecting' | 'Connected' | 'Disconnected';
 
@@ -183,7 +184,7 @@ export const ContactView: React.FC = () => {
     );
   };
 
-  // Draw live 60 Hz oscilloscope
+  // Draw live 60 Hz IPC Barrier vs Explicit Euler dual-channel oscilloscope
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -196,14 +197,24 @@ export const ContactView: React.FC = () => {
     const border = readSdToken('--sd-border');
     const accent1 = readSdToken('--sd-accent-1');
     const ok = readSdToken('--sd-ok');
+    const warn = readSdToken('--sd-warn');
     const danger = readSdToken('--sd-danger');
+    const dangerBg = readSdToken('--sd-danger-bg');
     const muted = readSdToken('--sd-muted');
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
+    const midY = h * 0.56;
+    const barrierFloorY = midY - 0.05 * (h * 0.34);
+
+    // Penetration danger wash below zero baseline when interpenetration occurs
+    if ((latestFrame?.max_penetration_mm ?? 0) > 0) {
+      ctx.fillStyle = dangerBg;
+      ctx.fillRect(0, midY, w, h - midY);
+    }
+
     // Zero baseline
-    const midY = h * 0.55;
     ctx.strokeStyle = border;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -211,21 +222,32 @@ export const ContactView: React.FC = () => {
     ctx.lineTo(w, midY);
     ctx.stroke();
 
+    // Dashed IPC Barrier Floor (0.05 mm minimum clearance)
+    ctx.save();
+    ctx.strokeStyle = ok;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, barrierFloorY);
+    ctx.lineTo(w, barrierFloorY);
+    ctx.stroke();
+    ctx.restore();
+
     if (history.length > 1) {
-      // Displacement trace
+      // Channel 1: Displacement trace
       ctx.strokeStyle = accent1;
       ctx.lineWidth = 2;
       ctx.beginPath();
       history.forEach((f, idx) => {
         const x = (idx / (MAX_HISTORY - 1)) * w;
         const clamped = Math.max(-1.2, Math.min(1.2, f.displacement));
-        const y = midY - clamped * (h * 0.36);
+        const y = midY - clamped * (h * 0.34);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
 
-      // Contact gap / penetration trace
+      // Channel 2: Contact gap / penetration trace
       ctx.strokeStyle =
         (latestFrame?.max_penetration_mm ?? 0) > 0 ? danger : ok;
       ctx.lineWidth = 1.75;
@@ -238,16 +260,30 @@ export const ContactView: React.FC = () => {
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
+
+      // Channel 3: Energy drift sparkline along bottom band
+      ctx.strokeStyle =
+        (latestFrame?.energy_drift_pct ?? 0) > 1.0 ? danger : warn;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      history.forEach((f, idx) => {
+        const x = (idx / (MAX_HISTORY - 1)) * w;
+        const driftNorm = Math.min(1.0, Math.max(0, f.energy_drift_pct / 5.0));
+        const y = h - 8 - driftNorm * 28;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
     }
 
     ctx.fillStyle = muted;
     ctx.font = '11px monospace';
     ctx.fillText(
-      `seq=${latestFrame?.seq ?? 0} · mode=${latestFrame?.solver_mode ?? 'ipc_implicit'} · gap=${(latestFrame?.contact_gap_mm ?? 0.05).toFixed(3)}mm`,
+      `seq=${latestFrame?.seq ?? 0} · mode=${latestFrame?.solver_mode ?? (useIpcBarrier ? 'ipc_implicit' : 'explicit_euler')} · floor=0.050mm · gap=${(latestFrame?.contact_gap_mm ?? 0.05).toFixed(3)}mm`,
       12,
       18,
     );
-  }, [theme, history, latestFrame]);
+  }, [theme, history, latestFrame, useIpcBarrier]);
 
   const maxPen =
     latestFrame?.max_penetration_mm ??
@@ -259,6 +295,8 @@ export const ContactView: React.FC = () => {
     latestFrame?.contact_gap_mm ??
     Number(simResponse?.metrics.min_contact_gap_mm ?? 0.05);
   const tickHz = latestFrame?.tick_hz ?? 60;
+  const activeSolverMode =
+    latestFrame?.solver_mode ?? (useIpcBarrier ? 'ipc_implicit' : 'explicit_euler');
 
   return (
     <section className="lm-stage" data-testid="contact-view">
@@ -271,10 +309,6 @@ export const ContactView: React.FC = () => {
             <h2 className="sd-section-title">
               Lumen Contact — 60 Hz Differentiable IPC/MPM Solver
             </h2>
-            <p className="lm-product-subtitle">
-              Real-time WebSocket contact-safe barrier physics stream grounded in SIGGRAPH
-              2026 Lab 02. Toggle IPC barrier off to observe interpenetration gating.
-            </p>
           </div>
           <span
             className={
@@ -288,6 +322,43 @@ export const ContactView: React.FC = () => {
           >
             {wsStatus} · {tickHz.toFixed(0)} Hz · seq {latestFrame?.seq ?? 0}
           </span>
+        </div>
+        <ProductWhyBanner concept={PRODUCT_CONCEPTS.contact} />
+
+        <div className="lm-preset-bar" role="group" aria-label="Contact solver presets">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-testid="contact-preset-ipc"
+            onClick={() =>
+              handleParamChange({ useIpcBarrier: true, stiffness: 60, dt: 0.05, reset: true })
+            }
+          >
+            Stable IPC 60 Hz
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-testid="contact-preset-euler"
+            onClick={() =>
+              handleParamChange({ useIpcBarrier: false, stiffness: 120, dt: 0.08, reset: true })
+            }
+          >
+            Unstable Explicit Euler
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-testid="contact-preset-stiff"
+            onClick={() =>
+              handleParamChange({ useIpcBarrier: true, stiffness: 320, dt: 0.02, reset: true })
+            }
+          >
+            High-Stiffness Stress
+          </Button>
         </div>
 
         <div className="lm-controls-bar">
@@ -375,28 +446,42 @@ export const ContactView: React.FC = () => {
           <div className="sd-kpi">
             <span className="sd-kpi__label">Contact Gap</span>
             <span className="sd-kpi__value">{contactGap.toFixed(3)} mm</span>
-            <span className="sd-kpi__hint">IPC minimum clearance</span>
+            <span className="sd-kpi__hint">IPC floor: 0.050 mm</span>
           </div>
           <div className="sd-kpi">
             <span className="sd-kpi__label">Displacement</span>
             <span className="sd-kpi__value">
               {(latestFrame?.displacement ?? 0).toFixed(4)}
             </span>
-            <span className="sd-kpi__hint">
-              {latestFrame?.solver_mode ?? (useIpcBarrier ? 'ipc_implicit' : 'explicit_euler')}
-            </span>
+            <span className="sd-kpi__hint">{activeSolverMode}</span>
           </div>
         </div>
 
-        <div className="lm-viz-frame">
-          <span className="sd-eyebrow">
-            60 Hz Live Physics &amp; Contact Barrier Oscilloscope
-          </span>
+        <div className="lm-viz-frame" data-testid="contact-oscilloscope">
+          <div className="lm-asset-header">
+            <span className="sd-eyebrow">
+              60 Hz IPC Barrier vs Explicit Euler Oscilloscope
+            </span>
+            <div className="lm-inline-meta">
+              <span
+                className={
+                  activeSolverMode === 'ipc_implicit'
+                    ? 'sd-pill sd-pill--ok'
+                    : 'sd-pill sd-pill--danger'
+                }
+              >
+                {activeSolverMode === 'ipc_implicit' ? 'IPC Implicit' : 'Explicit Euler'}
+              </span>
+              <span className="sd-badge">
+                Floor 0.05 mm · Drift {energyDrift.toFixed(2)}%
+              </span>
+            </div>
+          </div>
           <canvas
             ref={canvasRef}
             className="lm-canvas"
             width={640}
-            height={200}
+            height={210}
             aria-label="60 Hz contact solver oscilloscope"
           />
         </div>
