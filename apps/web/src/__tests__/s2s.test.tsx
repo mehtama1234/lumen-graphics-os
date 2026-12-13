@@ -204,10 +204,10 @@ describe('S2S routes', () => {
   it('shows a claim with its file:line and quote on the evidence page', async () => {
     stubApi();
     renderAt('/s2s/evidence');
-    fireEvent.click(await screen.findByRole('button', { name: /Shader golden fixture: frame time/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Real GPU worker output/ }));
     const ins = screen.getByTestId('s2s-evidence-inspector');
-    expect(within(ins).getByText('Source: specs/fixtures/shader.json:21')).toBeInTheDocument();
-    expect(within(ins).getByText('8.4 vs 5.52 ms')).toBeInTheDocument();
+    expect(within(ins).getByText('Source: packages/workers/gpu_worker.py:26')).toBeInTheDocument();
+    expect(within(screen.getByTestId('s2s-corrected')).getAllByRole('listitem')).toHaveLength(5);
   });
 
   it('moves between slides with the arrow keys and keeps a phone slide-text block', async () => {

@@ -52,7 +52,7 @@ Every Survey feature is assigned a Milestone (zero unassigned):
 | 3 | Pinned SIGGRAPH 2026 Traceability | `knowledge/siggraph-2026/TRACEABILITY-MATRIX.md` with all 33 real `sha256sum` hashes from `siggraph-2026-analysis` (`da4445c8...`), 5-Rung Why-Ladders, and fundamental-limit reconciliation | M1 | survey (E1) |
 | 4 | Machine-Readable Contracts | `specs/contracts/` (`openapi.yaml`, `ws-render-telemetry.schema.json`, `evidence-bundle.schema.json` compatible with `sightline-vision-os`) | M1 | survey (E2, E3) |
 | 5 | Architecture Decision Records | `specs/ADRs/` (`ADR-001` Evidence Bundle & C2PA interop, `ADR-002` Zero-GPU Worker & DAG, `ADR-003` Signal Desk UI Cascade Layers) | M1 | survey (E2, E3) |
-| 6 | 5 Golden Zero-GPU Fixtures | `specs/fixtures/` (`surface.json`, `contact.json`, `shader.json`, `motion.json`, `twin.json`) with real canonical `bundle_sha256` hashes; the metric values are hand-set golden values, and the mock worker's live values differ for contact, shader, motion and twin | M1 | survey (E1, E2) |
+| 6 | 5 Golden Zero-GPU Fixtures | `specs/fixtures/` (`surface.json`, `contact.json`, `shader.json`, `motion.json`, `twin.json`) with real canonical `bundle_sha256` hashes; the metric values are hand-set golden values; see the note below this table for where the mock worker's live values differ | M1 | survey (E1, E2) |
 | 7 | Python Packaging & `.venv` | `pyproject.toml` (Python 3.12, ruff, mypy, pytest config) + local `.venv` via `uv` | M1 | survey (E2, E3) |
 | 8 | Core Models, Crypto & C2PA | `packages/core/` (`models.py`, `crypto.py`, `c2pa.py`, `invariants.py`) — Pydantic v2, canonical JSON SHA-256, HMAC-SHA256 C2PA signer/verifier, all 6 Invariant evaluators | M2 | survey (E2, E3) |
 | 9 | Cached DAG Orchestrator | `packages/orchestrator/dag.py` — cache by `(input_sha256, model_version, params_hash)` while always running non-compensatory gates | M2 | survey (E2) |
@@ -67,6 +67,8 @@ Every Survey feature is assigned a Milestone (zero unassigned):
 | 18 | Frontend Typecheck, Vitest & Build | `tsc --noEmit`, `vite build`, Vitest zero-hex & `@layer sd.components` automated audit | M3 | survey (E2, E3) |
 | 19 | Playwright E2E Suite & CI Workflow | `TEST_INFRA.md`, `playwright.config.ts` (dual FastAPI + Vite preview), `e2e/lumen.spec.ts` (5 products × 2 viewports × 2 themes, 0 console/page errors, interactive flows), `.github/workflows/ci.yml`, `TEST_READY.md` | M4 | survey (E2, E3) |
 | 20 | End-to-End Integration, Tier 5 Hardening & Ship | Live E2E pass (Tiers 1–4), Tier 5 adversarial hardening, full Section 3 DoD verification, clean commits pushed to `origin/main` | M5 | survey (E3) |
+
+> **Golden fixture values vs the mock worker.** Re-running the API in mock mode with each fixture's `input_sha256` and default parameters (same `params_hash` as the fixture) gives different metrics for three products: contact `energy_drift_pct` 0.1957 (fixture 0.42) and `max_displacement` 0.8704 (fixture 0.2624); shader `frame_time_ms` 5.52 (fixture 8.4), `flux_error_pct` 0.0734 (fixture 0.68), `guided_rmse` 0.01387 (fixture 0.0125) and `equivalent_sample_speedup_x` 6.48 (fixture 6.46); motion `foot_skate_mm_s` 4.19 (fixture 4.2). Surface matches. Twin was not compared like for like (its live request used different parameters). The fixtures are kept unchanged as the golden set the acceptance tests hash-check; the live values pass the same gates.
 
 ---
 
