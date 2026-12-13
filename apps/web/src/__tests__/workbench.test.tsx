@@ -191,6 +191,48 @@ describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH
             { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
           );
         }
+        if (url.endsWith('/v1/contact/simulate')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as {
+            use_ipc_barrier?: boolean;
+          };
+          const ipc = body.use_ipc_barrier !== false;
+          return new Response(
+            JSON.stringify({
+              product: 'contact',
+              metrics: ipc
+                ? {
+                    max_penetration_mm: 0.0,
+                    energy_drift_pct: 0.25,
+                    min_contact_gap_mm: 0.05,
+                    max_displacement: 0.42,
+                  }
+                : {
+                    max_penetration_mm: 1.85,
+                    energy_drift_pct: 6.4,
+                    min_contact_gap_mm: -1.85,
+                    max_displacement: 1.25,
+                  },
+              gate_status: ipc ? 'PASS' : 'SAFE_HOLD',
+              gate_evaluations: [],
+              cache_hit: false,
+              evidence_bundle: {
+                schema_version: '1.0.0',
+                run_id: 'run-contact-test',
+                product: 'contact',
+                input_sha256: GOLDEN_ASSET_FALLBACKS.contact.input_sha256,
+                bundle_sha256: ipc ? CSG_SHA_PASS : CSG_SHA_BLOCKED,
+                fundamental_limit: 'boundary_constraint',
+                model_id: 'lumen-mock-contact-v1',
+                params_hash: CSG_SHA_PASS,
+                c2pa_verified: true,
+                gate_status: ipc ? 'PASS' : 'SAFE_HOLD',
+                review_status: 'draft_awaiting_meaning_review',
+                claims_allowed: false,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
         if (url.endsWith('/v1/twin/verify')) {
           return new Response(
             JSON.stringify({
@@ -301,8 +343,9 @@ describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH
     render(<ProceduralCsgView />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('PASS');
+      expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('INVARIANT 2 PASS');
     });
+    expect(screen.getByTestId('csg-connectivity-pill')).toHaveTextContent('ASSEMBLY CONNECTED');
     expect(screen.getByTestId('csg-ast-status')).toHaveTextContent('SAFE');
     expect(screen.getByTestId('csg-connectivity-status')).toHaveTextContent('CONNECTED');
 
@@ -318,6 +361,7 @@ describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH
     await waitFor(() => {
       expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('GATED_BLOCKED');
     });
+    expect(screen.getByTestId('csg-connectivity-pill')).toHaveTextContent('DISCONNECTED GRAPH');
     expect(screen.getByTestId('csg-connectivity-status')).toHaveTextContent('DISCONNECTED');
 
     // Trigger AST Injection preset
@@ -326,24 +370,38 @@ describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH
       expect(screen.getByTestId('csg-ast-status')).toHaveTextContent('REJECTED');
     });
     expect(screen.getByTestId('csg-ast-status')).toHaveTextContent('forbidden_import');
+    expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('GATED_BLOCKED');
 
     // Restore Valid Connected Assembly
     fireEvent.click(screen.getByTestId('csg-preset-valid'));
     await waitFor(() => {
-      expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('PASS');
+      expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('INVARIANT 2 PASS');
     });
+    expect(screen.getByTestId('csg-connectivity-pill')).toHaveTextContent('ASSEMBLY CONNECTED');
   });
 
   it('renders enhanced SIGGRAPH lab toys (Contact oscilloscope, Shader 16.6 ms HUD + scrubber, Twin interop inspector)', async () => {
     const { unmount } = render(<ContactView />);
     expect(screen.getByTestId('contact-oscilloscope')).toBeInTheDocument();
     expect(screen.getByTestId('contact-preset-euler')).toBeInTheDocument();
+    expect(screen.getByTestId('contact-mode-ipc')).toBeInTheDocument();
+    expect(screen.getByTestId('contact-mode-euler')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId('contact-gate-pill')).toHaveTextContent('INVARIANT 3 PASS');
+    });
+    fireEvent.click(screen.getByTestId('contact-mode-euler'));
+    await waitFor(() => {
+      expect(screen.getByTestId('contact-gate-pill')).toHaveTextContent('SAFE_HOLD');
+    });
+    expect(screen.getByTestId('contact-safe-hold-banner')).toBeInTheDocument();
     unmount();
 
     const shaderRender = render(<ShaderView />);
     await waitFor(() => {
       expect(screen.getByTestId('shader-frame-budget-hud')).toHaveTextContent('16.6 ms');
     });
+    expect(screen.getByTestId('relight-gate-pill')).toHaveTextContent('PASS (60 FPS)');
+    expect(screen.getByLabelText('Scrub progressive relighting pass')).toBeInTheDocument();
     const scrubber = screen.getByTestId('shader-pass-scrubber') as HTMLInputElement;
     expect(scrubber.max).toBe('2');
     fireEvent.change(scrubber, { target: { value: '1' } });
@@ -356,5 +414,124 @@ describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH
     });
     expect(screen.getByTestId('twin-interop-inspector')).toHaveTextContent('sightline-vision-os');
     expect(screen.getByTestId('twin-peer-sha-input')).toBeInTheDocument();
+  });
+
+  it('ContactView fails closed (NO SAMPLES) on explicit_euler in-flight / HTTP 500 and issues exactly 1 POST per toggle', async () => {
+    useStudioStore.setState({
+      activeAssetSha: GOLDEN_ASSET_FALLBACKS.contact.input_sha256,
+    });
+    const baseFetch = globalThis.fetch as unknown as (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => Promise<Response>;
+    let simulateCalls = 0;
+    const deferredEuler: { resolve: ((res: Response) => void) | null } = { resolve: null };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/v1/contact/simulate')) {
+          simulateCalls += 1;
+          const body = JSON.parse(String(init?.body ?? '{}')) as {
+            use_ipc_barrier?: boolean;
+          };
+          if (body.use_ipc_barrier === false) {
+            return await new Promise<Response>((resolve) => {
+              deferredEuler.resolve = resolve;
+            });
+          }
+        }
+        return baseFetch(input, init);
+      }),
+    );
+
+    render(<ContactView />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('contact-gate-pill')).toHaveTextContent('INVARIANT 3 PASS');
+    });
+    expect(simulateCalls).toBe(1);
+
+    // Toggle ipc_implicit -> explicit_euler while REST is in-flight
+    fireEvent.click(screen.getByTestId('contact-mode-euler'));
+
+    await waitFor(() => {
+      expect(simulateCalls).toBe(2);
+    });
+    expect(screen.getByTestId('contact-gate-pill')).toHaveTextContent('NO SAMPLES');
+    expect(screen.getByTestId('contact-gate-pill')).not.toHaveTextContent('INVARIANT 3 PASS');
+
+    // Reject the deferred explicit_euler REST call with HTTP 500
+    expect(deferredEuler.resolve).not.toBeNull();
+    deferredEuler.resolve?.(
+      new Response(JSON.stringify({ detail: 'Simulated solver crash' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Simulated solver crash|500/)).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('contact-gate-pill')).toHaveTextContent('NO SAMPLES');
+    expect(screen.getByTestId('contact-gate-pill')).not.toHaveTextContent('INVARIANT 3 PASS');
+    expect(simulateCalls).toBe(2);
+
+    // Toggle IPC barrier switch back on -> exactly 1 additional POST request
+    fireEvent.click(screen.getByTestId('contact-barrier-toggle'));
+    await waitFor(() => {
+      expect(screen.getByTestId('contact-gate-pill')).toHaveTextContent('INVARIANT 3 PASS');
+    });
+    expect(simulateCalls).toBe(3);
+  });
+
+  it('ProceduralCsgView fails closed (GATED_BLOCKED) when empty csg_script returns HTTP 422', async () => {
+    const baseFetch = globalThis.fetch as unknown as (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => Promise<Response>;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith('/v1/surface/procedural-csg')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as { csg_script?: string };
+          if (!body.csg_script || body.csg_script.trim().length < 4) {
+            return new Response(
+              JSON.stringify({
+                detail: [
+                  {
+                    loc: ['body', 'csg_script'],
+                    msg: 'String should have at least 4 characters',
+                  },
+                ],
+              }),
+              { status: 422, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+        }
+        return baseFetch(input, init);
+      }),
+    );
+
+    render(<ProceduralCsgView />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('INVARIANT 2 PASS');
+    });
+    expect(screen.getByTestId('csg-header-gate-pill')).toHaveTextContent('PASS');
+
+    // Clear script to empty string and submit
+    fireEvent.change(screen.getByTestId('csg-script-input'), { target: { value: '' } });
+    fireEvent.click(screen.getByTestId('csg-run-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('csg-header-gate-pill')).toHaveTextContent('GATED_BLOCKED');
+    });
+    expect(screen.getByTestId('csg-header-gate-pill')).not.toHaveTextContent('PASS');
+    expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('GATED_BLOCKED');
+    expect(screen.getByTestId('csg-gate-pill')).not.toHaveTextContent('INVARIANT 2 PASS');
   });
 });

@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox } from '@mehtama1234/signal-desk-ui';
+import { RelightScrubber, type RelightPassFrame } from '@mehtama1234/signal-desk-ui/vision';
 import { isAbortError, streamShaderRelight } from '../api/client';
 import { GOLDEN_ASSET_FALLBACKS } from '../api/fixtures';
 import type { ProductResponse, ShaderProgressEvent } from '../api/types';
 import { useStudioStore } from '../store/useStudioStore';
-import { readSdToken } from '../utils/themeTokens';
 import { PRODUCT_CONCEPTS, ProductWhyBanner } from '../components/ConceptExplainer';
 
 function asNumber(val: unknown, fallback = 0): number {
@@ -12,7 +12,7 @@ function asNumber(val: unknown, fallback = 0): number {
 }
 
 export const ShaderView: React.FC = () => {
-  const { theme, setProductResult, activeAssetSha } = useStudioStore();
+  const { setProductResult, activeAssetSha } = useStudioStore();
 
   const [spp, setSpp] = useState(64);
   const [importanceSampling, setImportanceSampling] = useState(true);
@@ -29,7 +29,6 @@ export const ShaderView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const runRelight = useCallback(
     async (
@@ -127,68 +126,24 @@ export const ShaderView: React.FC = () => {
   const withinBudget = frameTimeMs <= frameBudgetMs;
   const budgetBarPct = Math.min(100, Math.round((frameTimeMs / 33.2) * 100));
 
-  // Draw progressive light-transport preview grid on Canvas using computed tokens
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const w = canvas.width;
-    const h = canvas.height;
-    const bg = readSdToken('--sd-bg');
-    const accent1 = readSdToken('--sd-accent-1');
-    const accent3 = readSdToken('--sd-accent-3');
-    const border = readSdToken('--sd-border');
-
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    const grid = activePass?.preview_grid;
-    const rows = grid && grid.length > 0 ? grid.length : 8;
-    const cols = grid && grid[0] && grid[0].length > 0 ? grid[0].length : 12;
-    const cellW = w / cols;
-    const cellH = h / rows;
-
-    const azRad = (lightAzimuthDeg * Math.PI) / 180;
-    const elRad = (lightElevationDeg * Math.PI) / 180;
-    const lx = 0.5 + 0.35 * Math.cos(azRad) * Math.cos(elRad);
-    const ly = 0.5 - 0.35 * Math.sin(elRad);
-
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        let intensity: number;
-        if (grid && grid[r] && typeof grid[r][c] === 'number') {
-          intensity = Math.max(0.08, Math.min(1, grid[r][c]));
-        } else {
-          const dx = (c + 0.5) / cols - lx;
-          const dy = (r + 0.5) / rows - ly;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          intensity = Math.max(0.1, Math.min(1, Math.exp(-dist * 2.4) * Math.pow(2, exposure * 0.25)));
-        }
-
-        ctx.save();
-        ctx.globalAlpha = intensity;
-        ctx.fillStyle = intensity > 0.55 ? accent1 : accent3;
-        ctx.fillRect(c * cellW + 1, r * cellH + 1, cellW - 2, cellH - 2);
-        ctx.restore();
-
-        ctx.strokeStyle = border;
-        ctx.lineWidth = 0.5;
-        ctx.strokeRect(c * cellW, r * cellH, cellW, cellH);
-      }
-    }
-  }, [theme, activePass, lightAzimuthDeg, lightElevationDeg, exposure]);
-
-  // RMSE convergence polyline points across recorded passes
-  const rmseMax = Math.max(0.05, ...passes.map((p) => p.rmse));
-  const rmsePoints = passes
-    .map((p, idx) => {
-      const x = passes.length <= 1 ? 160 : 20 + (idx / (passes.length - 1)) * 280;
-      const y = 110 - (p.rmse / rmseMax) * 84;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
+  const speedupX =
+    typeof metrics.equivalent_sample_speedup_x === 'number'
+      ? metrics.equivalent_sample_speedup_x
+      : undefined;
+  const relightFrames = useMemo<RelightPassFrame[]>(
+    () =>
+      passes.map((p) => ({
+        passIndex: p.pass_index,
+        sppAccumulated: p.spp_accumulated,
+        frameTimeMs: p.frame_time_ms,
+        fluxErrorPct: p.flux_error_pct,
+        rmse: p.rmse,
+        equivalentSpeedupX: speedupX,
+        previewGrid: p.preview_grid,
+      })),
+    [passes, speedupX],
+  );
+  const activePassIndex = scrubIndex ?? Math.max(0, relightFrames.length - 1);
   const activeScrubVal = scrubIndex !== null ? scrubIndex + 1 : Math.max(1, passes.length);
 
   return (
@@ -388,61 +343,17 @@ export const ShaderView: React.FC = () => {
           </div>
         </div>
 
-        <div className="lm-viz-grid">
-          <div className="lm-viz-frame">
-            <span className="sd-eyebrow">Progressive Radiance Preview Grid</span>
-            <canvas
-              ref={canvasRef}
-              className="lm-canvas"
-              width={600}
-              height={210}
-              aria-label="Progressive radiance preview grid"
-            />
-          </div>
-
-          <div className="lm-viz-frame">
-            <span className="sd-eyebrow">RMSE Convergence Curve ({passes.length} passes)</span>
-            <svg
-              className="lm-svg"
-              viewBox="0 0 320 130"
-              role="img"
-              aria-label="RMSE convergence curve across progressive SSE passes"
-            >
-              <line x1="20" y1="110" x2="300" y2="110" stroke="var(--sd-border)" strokeWidth="1" />
-              <line x1="20" y1="20" x2="20" y2="110" stroke="var(--sd-border)" strokeWidth="1" />
-              {passes.length > 1 && (
-                <polyline
-                  fill="none"
-                  stroke="var(--sd-accent-1)"
-                  strokeWidth="2.2"
-                  points={rmsePoints}
-                />
-              )}
-              {passes.map((p, idx) => {
-                const x = passes.length <= 1 ? 160 : 20 + (idx / (passes.length - 1)) * 280;
-                const y = 110 - (p.rmse / rmseMax) * 84;
-                const isSelected = activePass?.pass_index === p.pass_index;
-                return (
-                  <circle
-                    key={p.pass_index}
-                    cx={x}
-                    cy={y}
-                    r={isSelected ? 5 : 3.2}
-                    fill={isSelected ? 'var(--sd-ok)' : 'var(--sd-accent-1)'}
-                  />
-                );
-              })}
-              <text
-                x="26"
-                y="16"
-                fill="var(--sd-muted)"
-                fontSize="9"
-                fontFamily="var(--sd-font-mono)"
-              >
-                pass {activePass?.pass_index ?? 0}: rmse={rmse.toFixed(4)}
-              </text>
-            </svg>
-          </div>
+        <div className="lm-viz-frame">
+          <RelightScrubber
+            passes={relightFrames}
+            activePassIndex={activePassIndex}
+            onPassChange={(idx) => setScrubIndex(idx)}
+            frameBudgetMs={16.6}
+            maxFluxErrorPct={2.0}
+            importanceSampling={importanceSampling}
+            lightAzimuthDeg={lightAzimuthDeg}
+            lightElevationDeg={lightElevationDeg}
+          />
         </div>
       </div>
     </section>

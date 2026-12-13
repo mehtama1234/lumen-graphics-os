@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Select, TextArea, TextField } from '@mehtama1234/signal-desk-ui';
+import {
+  ProceduralCsgStage,
+  type CsgPartNode,
+  type CsgTypedMate,
+} from '@mehtama1234/signal-desk-ui/vision';
 import { evaluateProceduralCsg, isAbortError } from '../api/client';
 import { CSG_PRESETS, GOLDEN_ASSET_FALLBACKS, type CsgPreset } from '../api/fixtures';
 import type {
@@ -19,28 +24,58 @@ const MATE_TYPES: Array<{ value: MateType; label: string }> = [
   { value: 'coaxial', label: 'coaxial' },
 ];
 
-function computeConnectedParts(parts: string[], mates: TypedMate[]): Set<string> {
-  if (parts.length === 0) return new Set();
-  const partSet = new Set(parts);
-  const adj = new Map<string, string[]>();
-  for (const p of partSet) adj.set(p, []);
-  for (const m of mates) {
-    if (partSet.has(m.part_a) && partSet.has(m.part_b)) {
-      adj.get(m.part_a)?.push(m.part_b);
-      adj.get(m.part_b)?.push(m.part_a);
+type CsgPrimitiveKind = CsgPartNode['primitive'];
+
+function inferPrimitiveKind(fnName: string): CsgPrimitiveKind {
+  const lower = fnName.toLowerCase();
+  if (lower === 'cylinder' || lower.includes('cyl')) return 'cylinder';
+  if (lower === 'prism' || lower.includes('prism')) return 'prism';
+  if (lower === 'boolean_diff' || lower.includes('diff') || lower.includes('sub')) {
+    return 'boolean_diff';
+  }
+  if (lower === 'extrude' || lower.includes('extrude')) return 'extrude';
+  return 'box';
+}
+
+function buildCsgPartNodes(
+  parts: string[],
+  csgScript: string,
+  mates: TypedMate[],
+): CsgPartNode[] {
+  const parsed = new Map<string, { primitive: CsgPrimitiveKind; paramsSummary: string }>();
+  for (const line of csgScript.split('\n')) {
+    const match = /^\s*([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\(([^)]*)\)/.exec(line);
+    if (match) {
+      const [, varName, fnName, rawArgs] = match;
+      parsed.set(varName, {
+        primitive: inferPrimitiveKind(fnName),
+        paramsSummary: rawArgs.trim() || 'parametric solid',
+      });
     }
   }
-  const visited = new Set<string>();
-  const stack = [parts[0]];
-  while (stack.length > 0) {
-    const cur = stack.pop() as string;
-    if (visited.has(cur)) continue;
-    visited.add(cur);
-    for (const nxt of adj.get(cur) ?? []) {
-      if (!visited.has(nxt)) stack.push(nxt);
+
+  return parts.map((name, idx) => {
+    const meta = parsed.get(name);
+    let parentId: string | null = null;
+    if (idx > 0) {
+      const priorParts = new Set(parts.slice(0, idx));
+      const parentMate = mates.find(
+        (m) =>
+          (m.part_a === name && priorParts.has(m.part_b)) ||
+          (m.part_b === name && priorParts.has(m.part_a)),
+      );
+      if (parentMate) {
+        parentId = parentMate.part_a === name ? parentMate.part_b : parentMate.part_a;
+      }
     }
-  }
-  return visited;
+    return {
+      id: name,
+      label: name,
+      primitive: meta?.primitive ?? 'box',
+      paramsSummary: meta?.paramsSummary ?? 'parametric solid',
+      parentId,
+    };
+  });
 }
 
 function synthesizeGateEvaluations(res: ProceduralCsgResponse): GateEvaluation[] {
@@ -87,6 +122,7 @@ export const ProceduralCsgView: React.FC = () => {
   const { setProductResult, activeAssetSha } = useStudioStore();
 
   const initialPreset = CSG_PRESETS.valid;
+  const [activePresetLabel, setActivePresetLabel] = useState('Valid Connected Assembly');
   const [csgScript, setCsgScript] = useState(initialPreset.csg_script);
   const [parts, setParts] = useState<string[]>(initialPreset.parts);
   const [mates, setMates] = useState<TypedMate[]>(initialPreset.mates);
@@ -144,6 +180,7 @@ export const ProceduralCsgView: React.FC = () => {
         });
       } catch (err) {
         if (!isAbortError(err)) {
+          setResponse(null);
           setError(err instanceof Error ? err.message : 'Procedural CSG evaluation failed');
         }
       } finally {
@@ -169,7 +206,8 @@ export const ProceduralCsgView: React.FC = () => {
     };
   }, [activeAssetSha, initialPreset, runEvaluate]);
 
-  const applyPreset = (preset: CsgPreset) => {
+  const applyPreset = (preset: CsgPreset, label: string) => {
+    setActivePresetLabel(label);
     setCsgScript(preset.csg_script);
     setParts(preset.parts);
     setMates(preset.mates);
@@ -223,46 +261,28 @@ export const ProceduralCsgView: React.FC = () => {
   };
 
   const metrics = (response?.evidence_bundle.metrics ?? {}) as Record<string, unknown>;
-  const astSafe = response?.ast_safe ?? true;
+  const astSafe = error ? false : (response?.ast_safe ?? true);
   const astViolations = Array.isArray(metrics.ast_violations)
     ? (metrics.ast_violations as string[])
     : [];
   const assemblyConnected = response?.assembly_connected ?? true;
-  const gateReason = String(metrics.gate_reason ?? 'pending_evaluation');
   const scriptSha = response?.script_sha256 ?? '';
+  const headerGateStatus = error ? 'GATED_BLOCKED' : response?.gate_status;
 
-  const connectedSet = useMemo(() => computeConnectedParts(parts, mates), [parts, mates]);
-
-  // Compute SVG layout positions for assembly connectivity graph
-  const nodePositions = useMemo(() => {
-    const cx = 170;
-    const cy = 98;
-    const r = parts.length <= 2 ? 56 : 68;
-    return parts.map((name, idx) => {
-      const angle = (idx / Math.max(1, parts.length)) * Math.PI * 2 - Math.PI / 2;
-      return {
-        name,
-        x: cx + Math.cos(angle) * (parts.length === 1 ? 0 : r),
-        y: cy + Math.sin(angle) * (parts.length === 1 ? 0 : r),
-        connected: connectedSet.has(name),
-      };
-    });
-  }, [parts, connectedSet]);
-
-  const posMap = useMemo(() => {
-    const m = new Map<string, { x: number; y: number }>();
-    for (const node of nodePositions) m.set(node.name, { x: node.x, y: node.y });
-    return m;
-  }, [nodePositions]);
-
-  // BRDF energy conservation semicircular gauge (0.0 -> 1.5 scale, 1.0 threshold)
-  const brdfClamped = Math.max(0, Math.min(1.5, brdfEnergyMax));
-  const brdfFrac = brdfClamped / 1.5;
-  const brdfOk = brdfEnergyMax <= 1.0;
-  const manifoldOk = nonManifoldEdges === 0;
-  const arcRadius = 56;
-  const arcLen = Math.PI * arcRadius;
-  const dashOffset = arcLen * (1 - brdfFrac);
+  const stageParts = useMemo(
+    () => buildCsgPartNodes(parts, csgScript, mates),
+    [parts, csgScript, mates],
+  );
+  const stageMates = useMemo<CsgTypedMate[]>(
+    () =>
+      mates.map((m, idx) => ({
+        id: `mate-${idx}-${m.part_a}-${m.part_b}`,
+        partA: m.part_a,
+        partB: m.part_b,
+        mateType: m.mate_type,
+      })),
+    [mates],
+  );
 
   const partOptions = parts.map((p) => ({ value: p, label: p }));
 
@@ -279,10 +299,10 @@ export const ProceduralCsgView: React.FC = () => {
             </h2>
           </div>
           <span
-            className={gatePillClass(response?.gate_status ?? 'PASS')}
-            data-testid="csg-gate-pill"
+            className={gatePillClass(headerGateStatus ?? 'PASS')}
+            data-testid="csg-header-gate-pill"
           >
-            {response?.gate_status ?? 'READY'}
+            {headerGateStatus ?? 'READY'}
           </span>
         </div>
         <ProductWhyBanner concept={PRODUCT_CONCEPTS.csg} />
@@ -293,7 +313,7 @@ export const ProceduralCsgView: React.FC = () => {
             variant="secondary"
             size="sm"
             data-testid="csg-preset-valid"
-            onClick={() => applyPreset(CSG_PRESETS.valid)}
+            onClick={() => applyPreset(CSG_PRESETS.valid, 'Valid Connected Assembly')}
           >
             Valid Connected Assembly
           </Button>
@@ -302,7 +322,7 @@ export const ProceduralCsgView: React.FC = () => {
             variant="secondary"
             size="sm"
             data-testid="csg-preset-disconnected"
-            onClick={() => applyPreset(CSG_PRESETS.disconnected)}
+            onClick={() => applyPreset(CSG_PRESETS.disconnected, 'Disconnected Mate')}
           >
             Disconnected Mate
           </Button>
@@ -311,7 +331,7 @@ export const ProceduralCsgView: React.FC = () => {
             variant="secondary"
             size="sm"
             data-testid="csg-preset-ast-injection"
-            onClick={() => applyPreset(CSG_PRESETS.ast_injection)}
+            onClick={() => applyPreset(CSG_PRESETS.ast_injection, 'AST Injection')}
           >
             AST Injection
           </Button>
@@ -320,7 +340,7 @@ export const ProceduralCsgView: React.FC = () => {
             variant="secondary"
             size="sm"
             data-testid="csg-preset-breach"
-            onClick={() => applyPreset(CSG_PRESETS.breach)}
+            onClick={() => applyPreset(CSG_PRESETS.breach, 'Energy / Manifold Breach')}
           >
             Energy / Manifold Breach
           </Button>
@@ -357,167 +377,17 @@ export const ProceduralCsgView: React.FC = () => {
           </div>
         </div>
 
-        <div className="lm-viz-grid">
-          <div className="lm-viz-frame" data-testid="csg-connectivity-graph">
-            <div className="lm-asset-header">
-              <span className="sd-eyebrow">Typed-Mate Connectivity Graph</span>
-              <span
-                className={assemblyConnected ? 'sd-pill sd-pill--ok' : 'sd-pill sd-pill--danger'}
-              >
-                {assemblyConnected ? 'Connected' : 'Orphan Detected'}
-              </span>
-            </div>
-            <svg
-              className="lm-svg"
-              viewBox="0 0 340 196"
-              role="img"
-              aria-label="Procedural CSG assembly connectivity graph"
-            >
-              {mates.map((mate, idx) => {
-                const a = posMap.get(mate.part_a);
-                const b = posMap.get(mate.part_b);
-                if (!a || !b) return null;
-                const mx = (a.x + b.x) / 2;
-                const my = (a.y + b.y) / 2;
-                return (
-                  <g key={`${mate.part_a}-${mate.part_b}-${mate.mate_type}-${idx}`}>
-                    <line
-                      x1={a.x}
-                      y1={a.y}
-                      x2={b.x}
-                      y2={b.y}
-                      stroke="var(--sd-accent-1)"
-                      strokeWidth="2"
-                    />
-                    <text
-                      x={mx}
-                      y={my - 4}
-                      textAnchor="middle"
-                      fill="var(--sd-muted)"
-                      fontSize="8.5"
-                      fontFamily="var(--sd-font-mono)"
-                    >
-                      {mate.mate_type}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {nodePositions.map((node) => (
-                <g key={node.name}>
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r="18"
-                    fill={node.connected ? 'var(--sd-ok-bg)' : 'var(--sd-danger-bg)'}
-                    stroke={node.connected ? 'var(--sd-ok)' : 'var(--sd-danger)'}
-                    strokeWidth="2"
-                  />
-                  <text
-                    x={node.x}
-                    y={node.y + 3}
-                    textAnchor="middle"
-                    fill="var(--sd-ink)"
-                    fontSize="9"
-                    fontFamily="var(--sd-font-mono)"
-                  >
-                    {node.name.slice(0, 8)}
-                  </text>
-                </g>
-              ))}
-            </svg>
-          </div>
-
-          <div className="lm-viz-frame" data-testid="csg-manifold-brdf-gauge">
-            <div className="lm-asset-header">
-              <span className="sd-eyebrow">Manifold &amp; BRDF Energy Gauge</span>
-              <span className={manifoldOk && brdfOk ? 'sd-pill sd-pill--ok' : 'sd-pill sd-pill--danger'}>
-                {manifoldOk && brdfOk ? 'Invariant 2 PASS' : 'Invariant 2 BREACH'}
-              </span>
-            </div>
-            <svg
-              className="lm-svg"
-              viewBox="0 0 340 196"
-              role="img"
-              aria-label="Manifold and BRDF energy conservation gauge"
-            >
-              <path
-                d="M 114 134 A 56 56 0 0 1 226 134"
-                fill="none"
-                stroke="var(--sd-border-strong)"
-                strokeWidth="12"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 114 134 A 56 56 0 0 1 226 134"
-                fill="none"
-                stroke={brdfOk ? 'var(--sd-ok)' : 'var(--sd-danger)'}
-                strokeWidth="12"
-                strokeLinecap="round"
-                strokeDasharray={arcLen}
-                strokeDashoffset={dashOffset}
-              />
-              {/* 1.00 energy conservation limit marker at 2/3 of 1.5 scale (120 deg from left) */}
-              <line
-                x1="198"
-                y1="85"
-                x2="206"
-                y2="71"
-                stroke="var(--sd-danger)"
-                strokeWidth="2"
-              />
-              <text
-                x="212"
-                y="72"
-                fill="var(--sd-muted)"
-                fontSize="9"
-                fontFamily="var(--sd-font-mono)"
-              >
-                1.00 max
-              </text>
-              <text
-                x="170"
-                y="122"
-                textAnchor="middle"
-                fill="var(--sd-ink)"
-                fontSize="18"
-                fontWeight="700"
-                fontFamily="var(--sd-font-mono)"
-              >
-                {brdfEnergyMax.toFixed(2)}
-              </text>
-              <text
-                x="170"
-                y="140"
-                textAnchor="middle"
-                fill="var(--sd-muted)"
-                fontSize="9.5"
-                fontFamily="var(--sd-font-mono)"
-              >
-                BRDF albedo+spec
-              </text>
-              <text
-                x="170"
-                y="168"
-                textAnchor="middle"
-                fill={manifoldOk ? 'var(--sd-ok)' : 'var(--sd-danger)'}
-                fontSize="10.5"
-                fontFamily="var(--sd-font-mono)"
-              >
-                non_manifold_edges={nonManifoldEdges} ({manifoldOk ? 'watertight' : 'breach'})
-              </text>
-              <text
-                x="170"
-                y="184"
-                textAnchor="middle"
-                fill="var(--sd-muted)"
-                fontSize="9"
-                fontFamily="var(--sd-font-mono)"
-              >
-                reason={gateReason}
-              </text>
-            </svg>
-          </div>
+        <div className="lm-viz-frame">
+          <ProceduralCsgStage
+            assemblyName={activePresetLabel}
+            scriptSha256={scriptSha}
+            parts={stageParts}
+            mates={stageMates}
+            nonManifoldEdges={Number(metrics.non_manifold_edges ?? nonManifoldEdges)}
+            brdfEnergyMax={Number(metrics.brdf_energy_max ?? brdfEnergyMax)}
+            brdfEnergyLimit={1.0}
+            astSafe={astSafe}
+          />
         </div>
 
         <div className="lm-viz-grid">

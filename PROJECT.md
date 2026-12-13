@@ -67,6 +67,7 @@ Every Survey feature is assigned a Milestone (zero unassigned):
 | 18 | Frontend Typecheck, Vitest & Build | `tsc --noEmit`, `vite build`, Vitest zero-hex & `@layer sd.components` automated audit | M3 | survey (E2, E3) |
 | 19 | Playwright E2E Suite & CI Workflow | `TEST_INFRA.md`, `playwright.config.ts` (dual FastAPI + Vite preview), `e2e/lumen.spec.ts` (5 products × 2 viewports × 2 themes, 0 console/page errors, interactive flows), `.github/workflows/ci.yml`, `TEST_READY.md` | M4 | survey (E2, E3) |
 | 20 | End-to-End Integration, Tier 5 Hardening & Ship | Live E2E pass (Tiers 1–4), Tier 5 adversarial hardening, full Section 3 DoD verification, clean commits pushed to `origin/main` | M5 | survey (E3) |
+| 21 | Fleet Convergence Wave (`signal-desk-ui@0a5b11ac` Vision Primitives) | Bump `@mehtama1234/signal-desk-ui` to `#0a5b11aca68c63ab1ab1cc3fec8bb0f7d8b47dcc`; adopt `<ProceduralCsgStage />`, `<ContactOscilloscope />`, and `<RelightScrubber />` in lazy-loaded `ProceduralCsgView`, `ContactView`, and `ShaderView` while preserving `Initial JS <= 150 kB`, `Initial CSS <= 48 kB`, quality laws, `/s2s/*`, and `siggraph-sota-atlas` | M6 | survey (FC E1–E3) |
 
 > **Golden fixture values vs the mock worker.** Re-running the API in mock mode with each fixture's `input_sha256` and default parameters (same `params_hash` as the fixture) gives different metrics for three products: contact `energy_drift_pct` 0.1957 (fixture 0.42) and `max_displacement` 0.8704 (fixture 0.2624); shader `frame_time_ms` 5.52 (fixture 8.4), `flux_error_pct` 0.0734 (fixture 0.68), `guided_rmse` 0.01387 (fixture 0.0125) and `equivalent_sample_speedup_x` 6.48 (fixture 6.46); motion `foot_skate_mm_s` 4.19 (fixture 4.2). Surface matches. Twin was not compared like for like (its live request used different parameters). The fixtures are kept unchanged as the golden set the acceptance tests hash-check; the live values pass the same gates.
 
@@ -80,7 +81,8 @@ Every Survey feature is assigned a Milestone (zero unassigned):
 | M2 | Python Backend, FastAPI API & Acceptance Tests | Features #8–#13 | M1 | DONE | `850927a0833f7df0711fd9e1a0ff3a55` |
 | M3 | Frontend: Signal Desk UI & 3-Pane Lumen Studio | Features #14–#18 | M1 | DONE | `f4d8d493f6b499bdde27a6b9dc57524d` |
 | M4 | E2E Testing Track (Playwright Suite & CI) | Feature #19 | M1 | DONE | `b82fa6e8050d72caaf26d35314943980` |
-| M5 | Final Milestone: E2E Pass, Tier 5 Hardening & Push | Feature #20 | M2, M3, M4 | IN_PROGRESS | `ba7c810a8994bcc56fdd8f9cfc7cf093` |
+| M5 | Final Milestone: E2E Pass, Tier 5 Hardening & Push | Feature #20 | M2, M3, M4 | DONE | `ba7c810a8994bcc56fdd8f9cfc7cf093` |
+| M6 | Fleet Convergence Wave (`signal-desk-ui@0a5b11ac`) | Feature #21 | M5 | DONE | `f3d8529ce55af73174098c5991381e22` |
 
 ---
 

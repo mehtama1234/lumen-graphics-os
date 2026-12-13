@@ -326,13 +326,19 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
 
     await expect(page.getByTestId('contact-ws-status')).toContainText(WS_CONNECTED_REGEX);
     await expect(page.getByTestId('gate-status-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('contact-gate-pill')).toContainText(/INVARIANT 3 PASS/i);
+    await expect(page.getByTestId('contact-mode-ipc')).toBeVisible();
+    await expect(page.getByTestId('contact-mode-euler')).toBeVisible();
     await expect(page.getByTestId('contact-barrier-toggle')).toHaveAttribute('role', 'switch');
 
     await setToggleState(page.getByTestId('contact-barrier-toggle'), false);
     await expect(page.getByTestId('gate-status-pill')).toContainText(NON_PASS_GATE_REGEX);
+    await expect(page.getByTestId('contact-gate-pill')).toContainText(/SAFE_HOLD/i);
+    await expect(page.getByTestId('contact-safe-hold-banner')).toBeVisible();
 
     await setToggleState(page.getByTestId('contact-barrier-toggle'), true);
     await expect(page.getByTestId('gate-status-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('contact-gate-pill')).toContainText(/INVARIANT 3 PASS/i);
 
     guards.assertClean();
   });
@@ -507,6 +513,7 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
 
     // Initial valid connected assembly -> PASS
     await expect(page.getByTestId('csg-gate-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('csg-connectivity-pill')).toContainText(/ASSEMBLY CONNECTED/i);
     await expect(page.getByTestId('gate-status-pill')).toContainText(PASS_GATE_REGEX);
     await expect(page.getByTestId('csg-ast-status')).toContainText(/SAFE/i);
     await expect(page.getByTestId('csg-connectivity-status')).toContainText(/CONNECTED/i);
@@ -515,6 +522,7 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
     // Disconnected mate preset -> GATED_BLOCKED
     await page.getByTestId('csg-preset-disconnected').click();
     await expect(page.getByTestId('csg-gate-pill')).toContainText(NON_PASS_GATE_REGEX);
+    await expect(page.getByTestId('csg-connectivity-pill')).toContainText(/DISCONNECTED GRAPH/i);
     await expect(page.getByTestId('gate-status-pill')).toContainText(NON_PASS_GATE_REGEX);
     await expect(page.getByTestId('csg-connectivity-status')).toContainText(/DISCONNECTED/i);
 
@@ -527,6 +535,7 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
     // Recovery back to valid connected assembly -> PASS
     await page.getByTestId('csg-preset-valid').click();
     await expect(page.getByTestId('csg-gate-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('csg-connectivity-pill')).toContainText(/ASSEMBLY CONNECTED/i);
     await expect(page.getByTestId('gate-status-pill')).toContainText(PASS_GATE_REGEX);
     await expect(page.getByTestId('bundle-sha256')).toHaveText(SHA256_REGEX);
 
@@ -542,10 +551,15 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
     await page.goto('/contact', { waitUntil: 'load' });
     await expect(page.getByTestId('contact-oscilloscope')).toBeVisible();
     await expect(page.getByTestId('contact-preset-euler')).toBeVisible();
+    await expect(page.getByTestId('contact-mode-ipc')).toBeVisible();
+    await expect(page.getByTestId('contact-mode-euler')).toBeVisible();
+    await expect(page.getByTestId('contact-gate-pill')).toContainText(/INVARIANT 3 PASS/i);
 
     await page.goto('/shader', { waitUntil: 'load' });
     await expect(page.getByTestId('shader-frame-budget-hud')).toContainText('16.6 ms');
     await expect(page.getByTestId('shader-pass-scrubber')).toBeVisible();
+    await expect(page.getByTestId('relight-gate-pill')).toContainText(/PASS \(60 FPS\)/i);
+    await expect(page.getByLabel('Scrub progressive relighting pass')).toBeVisible();
 
     guards.assertClean();
   });

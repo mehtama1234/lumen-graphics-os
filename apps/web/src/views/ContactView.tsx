@@ -1,5 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Switch } from '@mehtama1234/signal-desk-ui';
+import {
+  ContactOscilloscope,
+  type ContactSolverMode,
+  type ContactStepSample,
+} from '@mehtama1234/signal-desk-ui/vision';
 import {
   createContactStreamUrl,
   isAbortError,
@@ -12,15 +17,25 @@ import type {
   ProductResponse,
 } from '../api/types';
 import { useStudioStore } from '../store/useStudioStore';
-import { readSdToken } from '../utils/themeTokens';
 import { PRODUCT_CONCEPTS, ProductWhyBanner } from '../components/ConceptExplainer';
 
 type WsStatus = 'Connecting' | 'Connected' | 'Disconnected';
 
 const MAX_HISTORY = 120;
 
+function toContactStepSample(frame: ContactTelemetryFrame): ContactStepSample {
+  return {
+    step: frame.seq,
+    timeMs: frame.timestamp_ms,
+    displacementMm: frame.displacement,
+    contactGapMm: frame.contact_gap_mm,
+    penetrationMm: frame.max_penetration_mm,
+    energyDriftPct: frame.energy_drift_pct,
+  };
+}
+
 export const ContactView: React.FC = () => {
-  const { theme, setProductResult, setLiveGateStatus, activeAssetSha } =
+  const { setProductResult, setLiveGateStatus, activeAssetSha } =
     useStudioStore();
 
   const [useIpcBarrier, setUseIpcBarrier] = useState(true);
@@ -29,15 +44,19 @@ export const ContactView: React.FC = () => {
 
   const [wsStatus, setWsStatus] = useState<WsStatus>('Connecting');
   const [latestFrame, setLatestFrame] = useState<ContactTelemetryFrame | null>(null);
-  const [history, setHistory] = useState<ContactTelemetryFrame[]>([]);
-  const [simResponse, setSimResponse] = useState<ProductResponse | null>(null);
+  const [ipcSamples, setIpcSamples] = useState<ContactStepSample[]>([]);
+  const [eulerSamples, setEulerSamples] = useState<ContactStepSample[]>([]);
+  const [simResult, setSimResult] = useState<{
+    mode: ContactSolverMode;
+    response: ProductResponse;
+  } | null>(null);
+  const [resetNonce, setResetNonce] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const pendingControlRef = useRef<ContactControlMessage | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const runSimulation = useCallback(
     async (
@@ -47,6 +66,9 @@ export const ContactView: React.FC = () => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      const requestMode: ContactSolverMode = opts.useIpcBarrier
+        ? 'ipc_implicit'
+        : 'explicit_euler';
       setLoading(true);
       setError(null);
       try {
@@ -62,10 +84,11 @@ export const ContactView: React.FC = () => {
           controller.signal,
         );
         if (controller.signal.aborted) return;
-        setSimResponse(res);
+        setSimResult({ mode: requestMode, response: res });
         setProductResult(res);
       } catch (err) {
         if (!isAbortError(err)) {
+          setSimResult(null);
           setError(err instanceof Error ? err.message : 'Contact simulation failed');
         }
       } finally {
@@ -116,10 +139,18 @@ export const ContactView: React.FC = () => {
             const frame = JSON.parse(String(event.data)) as ContactTelemetryFrame;
             setLatestFrame(frame);
             setLiveGateStatus(frame.gate_status);
-            setHistory((prev) => {
-              const next = [...prev, frame];
-              return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
-            });
+            const sample = toContactStepSample(frame);
+            if (frame.solver_mode === 'explicit_euler') {
+              setEulerSamples((prev) => {
+                const next = [...prev, sample];
+                return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+              });
+            } else {
+              setIpcSamples((prev) => {
+                const next = [...prev, sample];
+                return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+              });
+            }
           } catch {
             // Ignore malformed frames
           }
@@ -161,7 +192,7 @@ export const ContactView: React.FC = () => {
   useEffect(() => {
     const inputSha = activeAssetSha || GOLDEN_ASSET_FALLBACKS.contact.input_sha256;
     void runSimulation(inputSha, { useIpcBarrier, stiffness, dt });
-  }, [activeAssetSha, runSimulation, useIpcBarrier, stiffness, dt]);
+  }, [activeAssetSha, runSimulation, useIpcBarrier, stiffness, dt, resetNonce]);
 
   const handleParamChange = (next: {
     useIpcBarrier: boolean;
@@ -172,131 +203,72 @@ export const ContactView: React.FC = () => {
     setUseIpcBarrier(next.useIpcBarrier);
     setStiffness(next.stiffness);
     setDt(next.dt);
+    if (next.reset) {
+      setLatestFrame(null);
+      setSimResult(null);
+      if (next.useIpcBarrier) {
+        setIpcSamples([]);
+      } else {
+        setEulerSamples([]);
+      }
+      setResetNonce((n) => n + 1);
+    }
     sendWsControl({
       use_ipc_barrier: next.useIpcBarrier,
       stiffness: next.stiffness,
       dt: next.dt,
       reset: next.reset,
     });
-    void runSimulation(
-      activeAssetSha || GOLDEN_ASSET_FALLBACKS.contact.input_sha256,
-      next,
-    );
   };
 
-  // Draw live 60 Hz IPC Barrier vs Explicit Euler dual-channel oscilloscope
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const w = canvas.width;
-    const h = canvas.height;
-    const bg = readSdToken('--sd-bg');
-    const border = readSdToken('--sd-border');
-    const accent1 = readSdToken('--sd-accent-1');
-    const ok = readSdToken('--sd-ok');
-    const warn = readSdToken('--sd-warn');
-    const danger = readSdToken('--sd-danger');
-    const dangerBg = readSdToken('--sd-danger-bg');
-    const muted = readSdToken('--sd-muted');
-
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    const midY = h * 0.56;
-    const barrierFloorY = midY - 0.05 * (h * 0.34);
-
-    // Penetration danger wash below zero baseline when interpenetration occurs
-    if ((latestFrame?.max_penetration_mm ?? 0) > 0) {
-      ctx.fillStyle = dangerBg;
-      ctx.fillRect(0, midY, w, h - midY);
-    }
-
-    // Zero baseline
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, midY);
-    ctx.lineTo(w, midY);
-    ctx.stroke();
-
-    // Dashed IPC Barrier Floor (0.05 mm minimum clearance)
-    ctx.save();
-    ctx.strokeStyle = ok;
-    ctx.lineWidth = 1;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.moveTo(0, barrierFloorY);
-    ctx.lineTo(w, barrierFloorY);
-    ctx.stroke();
-    ctx.restore();
-
-    if (history.length > 1) {
-      // Channel 1: Displacement trace
-      ctx.strokeStyle = accent1;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      history.forEach((f, idx) => {
-        const x = (idx / (MAX_HISTORY - 1)) * w;
-        const clamped = Math.max(-1.2, Math.min(1.2, f.displacement));
-        const y = midY - clamped * (h * 0.34);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      // Channel 2: Contact gap / penetration trace
-      ctx.strokeStyle =
-        (latestFrame?.max_penetration_mm ?? 0) > 0 ? danger : ok;
-      ctx.lineWidth = 1.75;
-      ctx.beginPath();
-      history.forEach((f, idx) => {
-        const x = (idx / (MAX_HISTORY - 1)) * w;
-        const gapNorm = Math.max(-0.5, Math.min(1.0, f.contact_gap_mm));
-        const y = midY - gapNorm * (h * 0.28);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      // Channel 3: Energy drift sparkline along bottom band
-      ctx.strokeStyle =
-        (latestFrame?.energy_drift_pct ?? 0) > 1.0 ? danger : warn;
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      history.forEach((f, idx) => {
-        const x = (idx / (MAX_HISTORY - 1)) * w;
-        const driftNorm = Math.min(1.0, Math.max(0, f.energy_drift_pct / 5.0));
-        const y = h - 8 - driftNorm * 28;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = muted;
-    ctx.font = '11px monospace';
-    ctx.fillText(
-      `seq=${latestFrame?.seq ?? 0} · mode=${latestFrame?.solver_mode ?? (useIpcBarrier ? 'ipc_implicit' : 'explicit_euler')} · floor=0.050mm · gap=${(latestFrame?.contact_gap_mm ?? 0.05).toFixed(3)}mm`,
-      12,
-      18,
-    );
-  }, [theme, history, latestFrame, useIpcBarrier]);
+  const controlledSolverMode: ContactSolverMode = useIpcBarrier
+    ? 'ipc_implicit'
+    : 'explicit_euler';
+  const matchedFrame =
+    latestFrame && latestFrame.solver_mode === controlledSolverMode
+      ? latestFrame
+      : null;
+  const matchedSimResponse =
+    simResult && simResult.mode === controlledSolverMode
+      ? simResult.response
+      : null;
 
   const maxPen =
-    latestFrame?.max_penetration_mm ??
-    Number(simResponse?.metrics.max_penetration_mm ?? 0);
+    matchedFrame?.max_penetration_mm ??
+    Number(matchedSimResponse?.metrics.max_penetration_mm ?? 0);
   const energyDrift =
-    latestFrame?.energy_drift_pct ??
-    Number(simResponse?.metrics.energy_drift_pct ?? 0.42);
+    matchedFrame?.energy_drift_pct ??
+    Number(matchedSimResponse?.metrics.energy_drift_pct ?? 0);
   const contactGap =
-    latestFrame?.contact_gap_mm ??
-    Number(simResponse?.metrics.min_contact_gap_mm ?? 0.05);
-  const tickHz = latestFrame?.tick_hz ?? 60;
-  const activeSolverMode =
-    latestFrame?.solver_mode ?? (useIpcBarrier ? 'ipc_implicit' : 'explicit_euler');
+    matchedFrame?.contact_gap_mm ??
+    Number(matchedSimResponse?.metrics.min_contact_gap_mm ?? 0.05);
+  const tickHz = matchedFrame?.tick_hz ?? 60;
+  const activeSolverMode = matchedFrame?.solver_mode ?? controlledSolverMode;
+
+  const fallbackSample = useMemo<ContactStepSample | null>(() => {
+    if (!matchedSimResponse) return null;
+    return {
+      step: 1,
+      timeMs: Number((dt * 1000).toFixed(2)),
+      displacementMm: Number(matchedSimResponse.metrics.max_displacement ?? 0.2624),
+      contactGapMm: Number(matchedSimResponse.metrics.min_contact_gap_mm ?? 0.05),
+      penetrationMm: Number(matchedSimResponse.metrics.max_penetration_mm ?? 0),
+      energyDriftPct: Number(matchedSimResponse.metrics.energy_drift_pct ?? 0.42),
+    };
+  }, [matchedSimResponse, dt]);
+
+  const effectiveIpcSamples =
+    ipcSamples.length > 0
+      ? ipcSamples
+      : controlledSolverMode === 'ipc_implicit' && fallbackSample
+        ? [fallbackSample]
+        : [];
+  const effectiveEulerSamples =
+    eulerSamples.length > 0
+      ? eulerSamples
+      : controlledSolverMode === 'explicit_euler' && fallbackSample
+        ? [fallbackSample]
+        : [];
 
   return (
     <section className="lm-stage" data-testid="contact-view">
@@ -451,38 +423,29 @@ export const ContactView: React.FC = () => {
           <div className="sd-kpi">
             <span className="sd-kpi__label">Displacement</span>
             <span className="sd-kpi__value">
-              {(latestFrame?.displacement ?? 0).toFixed(4)}
+              {(matchedFrame?.displacement ?? 0).toFixed(4)}
             </span>
             <span className="sd-kpi__hint">{activeSolverMode}</span>
           </div>
         </div>
 
         <div className="lm-viz-frame" data-testid="contact-oscilloscope">
-          <div className="lm-asset-header">
-            <span className="sd-eyebrow">
-              60 Hz IPC Barrier vs Explicit Euler Oscilloscope
-            </span>
-            <div className="lm-inline-meta">
-              <span
-                className={
-                  activeSolverMode === 'ipc_implicit'
-                    ? 'sd-pill sd-pill--ok'
-                    : 'sd-pill sd-pill--danger'
-                }
-              >
-                {activeSolverMode === 'ipc_implicit' ? 'IPC Implicit' : 'Explicit Euler'}
-              </span>
-              <span className="sd-badge">
-                Floor 0.05 mm · Drift {energyDrift.toFixed(2)}%
-              </span>
-            </div>
-          </div>
-          <canvas
-            ref={canvasRef}
-            className="lm-canvas"
-            width={640}
-            height={210}
-            aria-label="60 Hz contact solver oscilloscope"
+          <ContactOscilloscope
+            ipcSamples={effectiveIpcSamples}
+            eulerSamples={effectiveEulerSamples}
+            solverMode={controlledSolverMode}
+            onSolverModeChange={(mode: ContactSolverMode) =>
+              handleParamChange({
+                useIpcBarrier: mode === 'ipc_implicit',
+                stiffness,
+                dt,
+                reset: true,
+              })
+            }
+            maxPenetrationLimitMm={0.0}
+            maxEnergyDriftPct={1.0}
+            stepHz={tickHz}
+            stiffness={stiffness}
           />
         </div>
       </div>
