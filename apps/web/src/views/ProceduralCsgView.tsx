@@ -16,6 +16,7 @@ import type {
 import { useStudioStore } from '../store/useStudioStore';
 import { gatePillClass } from '../components/ProvenanceInspector';
 import { PRODUCT_CONCEPTS, ProductWhyBanner } from '../components/ConceptExplainer';
+import { AdaptiveCsgSurgeonPanel } from '../components/AdaptiveCsgSurgeonPanel';
 
 const MATE_TYPES: Array<{ value: MateType; label: string }> = [
   { value: 'peg_in_socket', label: 'peg_in_socket' },
@@ -549,6 +550,10 @@ export const ProceduralCsgView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <AdaptiveCsgSurgeonPanel
+        activeAssetSha={activeAssetSha || GOLDEN_ASSET_FALLBACKS.surface.input_sha256}
+      />
     </section>
   );
 };

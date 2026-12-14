@@ -542,6 +542,105 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
     guards.assertClean();
   });
 
+  test('/procedural-csg: ADR-005 Adaptive CSG Surgeon 3-tier routing, Anti-Degradation Guard, Cross-Task SVG, and Skill Bank (desktop light & dark)', async ({
+    page,
+  }) => {
+    const guards = attachRuntimeGuards(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await page.goto('/procedural-csg', { waitUntil: 'load' });
+    await expect(page.getByTestId('adaptive-csg-surgeon-panel')).toBeVisible();
+
+    const svg = page.getByTestId('cross-task-composition-svg');
+    await expect(svg).toBeVisible();
+    const svgBox = await svg.boundingBox();
+    expect(svgBox).not.toBeNull();
+    expect(svgBox!.width).toBeGreaterThan(200);
+    expect(svgBox!.height).toBeGreaterThan(60);
+
+    // Live Skill Bank populated with all 4 seeded skills
+    const skillBank = page.getByTestId('csg-skill-bank-list');
+    await expect(skillBank).toBeVisible();
+    await expect(skillBank).toContainText('non_manifold_seam');
+    await expect(skillBank).toContainText('reflective_albedo_blowup');
+    await expect(skillBank).toContainText('disconnected_hinge_mate');
+    await expect(skillBank).toContainText('recosplat_pose_drift_handoff');
+
+    // Scenario 1: Watertight Scan -> Tier 1 Fast Compiled 12 ms
+    await page.getByTestId('adaptive-scenario-watertight').click();
+    await expect(page.getByTestId('adaptive-tier-badge')).toContainText('FAST_COMPILED_SURFACE');
+    await expect(page.getByTestId('adaptive-gate-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('adaptive-latency-readout')).toContainText('12 ms');
+    await expect(page.getByTestId('adaptive-bundle-sha256')).toHaveText(SHA256_REGEX);
+
+    // Scenario 2: Non-Manifold Seam -> Tier 2 Distilled Skill Hit 35 ms
+    await page.getByTestId('adaptive-scenario-seam').click();
+    await expect(page.getByTestId('adaptive-tier-badge')).toContainText('DISTILLED_CSG_SKILL_HIT');
+    await expect(page.getByTestId('adaptive-gate-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('adaptive-latency-readout')).toContainText('35 ms');
+    await expect(page.getByTestId('adaptive-csg-surgeon-panel')).toContainText(
+      'skill-non-manifold-seam',
+    );
+
+    // Scenario 3: ReCoSplat Drift Handoff -> Tier 3 Agentic CSG Surgeon PASS + promotion
+    await page.getByTestId('adaptive-scenario-recosplat').click();
+    await expect(page.getByTestId('adaptive-tier-badge')).toContainText('AGENTIC_CSG_SURGEON');
+    await expect(page.getByTestId('adaptive-gate-pill')).toContainText(PASS_GATE_REGEX);
+    await expect(page.getByTestId('adaptive-bundle-sha256')).toHaveText(SHA256_REGEX);
+    await expect(skillBank).toContainText('recosplat_drift_novel_voxel_seam');
+
+    // Scenario 4: BRDF Energy Blowup -> Anti-Degradation Guard Preserves Baseline
+    await page.getByTestId('adaptive-scenario-brdf-blowup').click();
+    await expect(page.getByTestId('adaptive-tier-badge')).toContainText('AGENTIC_CSG_SURGEON');
+    await expect(page.getByTestId('adaptive-gate-pill')).toContainText(/GATED_BLOCKED/i);
+    await expect(page.getByTestId('adaptive-guard-banner')).toBeVisible();
+    await expect(page.getByTestId('adaptive-guard-banner')).toContainText(/Baseline Preserved/i);
+
+    // Toggle to research-dark and confirm layout & zero horizontal overflow
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'research-dark');
+    await expect(svg).toBeVisible();
+    const darkOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(darkOverflow).toBe(true);
+
+    guards.assertClean();
+  });
+
+  test('/procedural-csg: ADR-005 Adaptive CSG Surgeon mobile (390x844) light & dark without overflow', async ({
+    page,
+  }) => {
+    const guards = attachRuntimeGuards(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await page.goto('/procedural-csg', { waitUntil: 'load' });
+    await expect(page.getByTestId('adaptive-csg-surgeon-panel')).toBeVisible();
+    await expect(page.getByTestId('cross-task-composition-svg')).toBeVisible();
+    await expect(page.getByTestId('csg-skill-bank-list')).toContainText('non_manifold_seam');
+
+    // Light theme zero overflow
+    const lightOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(lightOverflow).toBe(true);
+
+    // Anti-Degradation Guard works on mobile
+    await page.getByTestId('adaptive-scenario-brdf-blowup').click();
+    await expect(page.getByTestId('adaptive-gate-pill')).toContainText(/GATED_BLOCKED/i);
+    await expect(page.getByTestId('adaptive-guard-banner')).toBeVisible();
+
+    // Dark theme zero overflow on mobile
+    await page.getByTestId('theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'research-dark');
+    const darkOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(darkOverflow).toBe(true);
+
+    guards.assertClean();
+  });
+
   test('enhanced SIGGRAPH lab toys render cleanly (Contact oscilloscope, Shader 16.6 ms HUD + scrubber)', async ({
     page,
   }) => {

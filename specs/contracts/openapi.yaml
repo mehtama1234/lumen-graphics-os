@@ -146,6 +146,45 @@ paths:
         "403": { description: Verified identity lacks the lumen:products:run scope }
         "422": { description: Request failed schema validation }
 
+  /v1/surface/adaptive-csg:
+    post:
+      summary: ADR-005 3-Tier Adaptive Graphics Surgeon with AST Sandbox and Anti-Degradation Guard
+      operationId: evaluateAdaptiveCsg
+      security:
+        - LumenOidcBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdaptiveCsgRequest"
+      responses:
+        "200":
+          description: 3-tier routing decision, Anti-Degradation Guard status, and canonical Evidence Bundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdaptiveCsgResponse"
+        "401": { description: Missing or invalid bearer identity }
+        "403": { description: Verified identity lacks the lumen:products:run scope }
+        "422": { description: Request failed schema or finite-number validation }
+
+  /v1/surface/skill-bank:
+    get:
+      summary: List SHA-256-verified seeded and tenant-promoted Cross-Task CSG Skill Bank entries
+      operationId: listSurfaceSkillBank
+      security:
+        - LumenOidcBearerAuth: []
+      responses:
+        "200":
+          description: Tenant-scoped Cross-Task CSG Skill Bank inventory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillBankResponse"
+        "401": { description: Missing or invalid bearer identity }
+        "403": { description: Verified identity lacks the lumen:products:run scope }
+
   /v1/contact/simulate:
     post:
       summary: Lumen Contact — Differentiable IPC/MPM contact-safe solver evaluation (Invariant 3)
@@ -449,6 +488,125 @@ components:
         assembly_connected: { type: boolean }
         script_sha256: { $ref: "#/components/schemas/SHA256" }
         evidence_bundle: { type: object, description: Canonical Evidence Bundle with claims disabled pending Meaning Review }
+
+    SkillRecord:
+      type: object
+      required:
+        - skill_id
+        - failure_signature
+        - operator_chain
+        - source_paper
+        - repair_script
+        - skill_sha256
+        - seeded
+        - verified_invariant_2
+        - tenant_id
+      properties:
+        skill_id: { type: string }
+        failure_signature: { type: string }
+        operator_chain: { type: string }
+        source_paper: { type: string }
+        repair_script: { type: string }
+        skill_sha256: { $ref: "#/components/schemas/SHA256" }
+        seeded: { type: boolean }
+        verified_invariant_2: { type: boolean }
+        bundle_sha256:
+          oneOf:
+            - $ref: "#/components/schemas/SHA256"
+            - type: "null"
+        tenant_id: { type: string }
+
+    AdaptiveCsgRequest:
+      type: object
+      required: [input_sha256]
+      properties:
+        input_sha256: { $ref: "#/components/schemas/SHA256" }
+        failure_signature:
+          oneOf:
+            - type: string
+              maxLength: 128
+            - type: "null"
+        non_manifold_edges: { type: integer, minimum: 0, default: 0 }
+        brdf_energy_max: { type: number, minimum: 0.0, default: 0.92 }
+        baseline_error_mm: { type: number, minimum: 0.0, default: 0.85 }
+        candidate_script:
+          oneOf:
+            - type: string
+              minLength: 4
+              maxLength: 12000
+            - type: "null"
+        candidate_non_manifold_edges:
+          oneOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        candidate_brdf_energy_max:
+          oneOf:
+            - type: number
+              minimum: 0.0
+            - type: "null"
+        candidate_error_mm:
+          oneOf:
+            - type: number
+              minimum: 0.0
+            - type: "null"
+        force_tier3_surgeon: { type: boolean, default: false }
+        promote_on_pass: { type: boolean, default: true }
+
+    AdaptiveCsgResponse:
+      type: object
+      required:
+        - routing_tier
+        - latency_ms
+        - agent_compute_ms
+        - gate_status
+        - gate_reason
+        - ast_safe
+        - ast_violations
+        - anti_degradation_triggered
+        - baseline_preserved
+        - promoted_to_skill_bank
+        - metrics
+        - evidence_bundle
+      properties:
+        routing_tier:
+          type: string
+          enum: [FAST_COMPILED_SURFACE, DISTILLED_CSG_SKILL_HIT, AGENTIC_CSG_SURGEON]
+        latency_ms: { type: number, minimum: 0.0 }
+        agent_compute_ms: { type: number, minimum: 0.0 }
+        gate_status: { type: string, enum: [PASS, GATED_BLOCKED, CALIBRATION_REQUIRED, SAFE_HOLD] }
+        gate_reason: { type: string }
+        matched_skill_id:
+          oneOf:
+            - type: string
+            - type: "null"
+        matched_skill_sha256:
+          oneOf:
+            - $ref: "#/components/schemas/SHA256"
+            - type: "null"
+        ast_safe: { type: boolean }
+        ast_violations: { type: array, items: { type: string } }
+        anti_degradation_triggered: { type: boolean }
+        baseline_preserved: { type: boolean }
+        promoted_to_skill_bank: { type: boolean }
+        promoted_skill_id:
+          oneOf:
+            - type: string
+            - type: "null"
+        metrics: { type: object }
+        evidence_bundle: { type: object, description: Canonical Evidence Bundle with claims disabled pending Meaning Review }
+
+    SkillBankResponse:
+      type: object
+      required: [tenant_id, total_skills, seeded_count, promoted_count, skills]
+      properties:
+        tenant_id: { type: string }
+        total_skills: { type: integer, minimum: 0 }
+        seeded_count: { type: integer, minimum: 0 }
+        promoted_count: { type: integer, minimum: 0 }
+        skills:
+          type: array
+          items: { $ref: "#/components/schemas/SkillRecord" }
 
     SightlineGraphicsChainRequest:
       type: object

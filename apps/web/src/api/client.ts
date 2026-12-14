@@ -1,7 +1,10 @@
 import type {
+  AdaptiveCsgRequest,
+  AdaptiveCsgResponse,
   AssetRecord,
   ContactRequest,
   CreateAssetRequest,
+  CsgSkillBankResponse,
   HealthResponse,
   MotionRequest,
   ProceduralCsgRequest,
@@ -212,6 +215,24 @@ export function evaluateProceduralCsg(
   return requestJson<ProceduralCsgResponse>('/v1/surface/procedural-csg', {
     method: 'POST',
     body: JSON.stringify(payload),
+    signal,
+  });
+}
+
+export function evaluateAdaptiveCsg(
+  payload: AdaptiveCsgRequest,
+  signal?: AbortSignal,
+): Promise<AdaptiveCsgResponse> {
+  return requestJson<AdaptiveCsgResponse>('/v1/surface/adaptive-csg', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    signal,
+  });
+}
+
+export function fetchCsgSkillBank(signal?: AbortSignal): Promise<CsgSkillBankResponse> {
+  return requestJson<CsgSkillBankResponse>('/v1/surface/skill-bank', {
+    method: 'GET',
     signal,
   });
 }

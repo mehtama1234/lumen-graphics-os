@@ -695,6 +695,14 @@ def create_app(
         _product_principal(authorization)
         return evaluate_procedural_csg(request)
 
+    from apps.api.adaptive_csg_routes import register_adaptive_csg_routes
+
+    register_adaptive_csg_routes(
+        api,
+        product_principal=_product_principal,
+        lookup_openusd_uri=_lookup_openusd_uri,
+    )
+
     @api.websocket("/v1/contact/stream")
     async def contact_stream(websocket: WebSocket) -> None:
         origin = websocket.headers.get("origin")

@@ -178,6 +178,22 @@ describe('MML Plain-Language, First-Principles & Conceptual SVG Contract', () =>
     expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
   });
 
+  it('uses only var(--sd-*) tokens (zero rgb/hsl/hex literals) and @layer sd.boards in AdaptiveCsgSurgeonPanel', () => {
+    const tsx = fs.readFileSync(
+      path.join(SRC_ROOT, 'components', 'AdaptiveCsgSurgeonPanel.tsx'),
+      'utf-8',
+    );
+    const css = fs.readFileSync(
+      path.join(SRC_ROOT, 'components', 'adaptive-csg-surgeon.css'),
+      'utf-8',
+    );
+    expect(tsx).toContain('var(--sd-');
+    expect(tsx).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+    expect(css).toContain('@layer sd.boards');
+    expect(css).toContain('var(--sd-');
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+  });
+
   it('enforces 8x4 SIGGRAPH 2026 SOTA Atlas structure, <=26w problem sentences, 1-sentence failure boundaries, and lazy-only import in ProvenanceInspector', async () => {
     const { SIGGRAPH_SOTA_ATLAS } = await import('../data/siggraphSotaAtlas');
     const expectedIds = [

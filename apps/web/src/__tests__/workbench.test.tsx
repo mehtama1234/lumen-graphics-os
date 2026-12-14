@@ -87,6 +87,126 @@ describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH
             { status: 200, headers: { 'Content-Type': 'application/json' } },
           );
         }
+        if (url.endsWith('/v1/surface/skill-bank')) {
+          return new Response(
+            JSON.stringify({
+              tenant_id: 'local-demo',
+              total_skills: 4,
+              seeded_count: 4,
+              promoted_count: 0,
+              skills: [
+                {
+                  skill_id: 'skill-non-manifold-seam',
+                  failure_signature: 'non_manifold_seam',
+                  operator_chain: 'DiscreteLaplacian + SeamWeld',
+                  source_paper: 'SIGGRAPH 2026 Lab 01',
+                  repair_script: 'mesh = seam_weld(mesh)',
+                  skill_sha256: CSG_SHA_PASS,
+                  seeded: true,
+                  verified_invariant_2: true,
+                  bundle_sha256: null,
+                  tenant_id: 'global',
+                },
+                {
+                  skill_id: 'skill-reflective-albedo-blowup',
+                  failure_signature: 'reflective_albedo_blowup',
+                  operator_chain: 'OpenPBRClamp + BRDFProject',
+                  source_paper: 'SIGGRAPH 2026 Lab 04',
+                  repair_script: 'material = openpbr_clamp(material)',
+                  skill_sha256: CSG_SHA_PASS,
+                  seeded: true,
+                  verified_invariant_2: true,
+                  bundle_sha256: null,
+                  tenant_id: 'global',
+                },
+                {
+                  skill_id: 'skill-disconnected-hinge-mate',
+                  failure_signature: 'disconnected_hinge_mate',
+                  operator_chain: 'ProceduraTypedMateSolver',
+                  source_paper: 'Procedura arXiv:2608.26238',
+                  repair_script: 'assembly = procedura_typed_mate_solver(assembly)',
+                  skill_sha256: CSG_SHA_PASS,
+                  seeded: true,
+                  verified_invariant_2: true,
+                  bundle_sha256: null,
+                  tenant_id: 'global',
+                },
+                {
+                  skill_id: 'skill-recosplat-pose-drift-handoff',
+                  failure_signature: 'recosplat_pose_drift_handoff',
+                  operator_chain: 'RetroSplatVoxelRefit',
+                  source_paper: 'ReCoSplat arXiv:2603.09968',
+                  repair_script: 'voxel_grid = retrosplat_voxel_refit(splats)',
+                  skill_sha256: CSG_SHA_PASS,
+                  seeded: true,
+                  verified_invariant_2: true,
+                  bundle_sha256: null,
+                  tenant_id: 'global',
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url.endsWith('/v1/surface/adaptive-csg')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as {
+            failure_signature?: string | null;
+            candidate_brdf_energy_max?: number | null;
+            force_tier3_surgeon?: boolean;
+          };
+          const isTier1 = !body.failure_signature && !body.force_tier3_surgeon;
+          const isTier2 = body.failure_signature === 'non_manifold_seam' && !body.force_tier3_surgeon;
+          const isBlocked = (body.candidate_brdf_energy_max ?? 0.9) > 1.0;
+          const routingTier = isTier1
+            ? 'FAST_COMPILED_SURFACE'
+            : isTier2
+              ? 'DISTILLED_CSG_SKILL_HIT'
+              : 'AGENTIC_CSG_SURGEON';
+          const gateStatus = isBlocked ? 'GATED_BLOCKED' : 'PASS';
+          return new Response(
+            JSON.stringify({
+              routing_tier: routingTier,
+              latency_ms: isTier1 ? 12 : isTier2 ? 35 : 145,
+              agent_compute_ms: isTier1 || isTier2 ? 0 : 110,
+              gate_status: gateStatus,
+              gate_reason: isBlocked
+                ? 'anti_degradation_invariant2_breach'
+                : isTier1
+                  ? 'tier1_fast_compiled_invariant2_passed'
+                  : isTier2
+                    ? 'tier2_distilled_skill_verified'
+                    : 'tier3_agentic_surgeon_verified',
+              matched_skill_id: isTier2 ? 'skill-non-manifold-seam' : null,
+              matched_skill_sha256: isTier2 ? CSG_SHA_PASS : null,
+              ast_safe: true,
+              ast_violations: [],
+              anti_degradation_triggered: isBlocked,
+              baseline_preserved: isBlocked,
+              promoted_to_skill_bank: routingTier === 'AGENTIC_CSG_SURGEON' && !isBlocked,
+              promoted_skill_id:
+                routingTier === 'AGENTIC_CSG_SURGEON' && !isBlocked
+                  ? 'skill-promoted-recosplat-drift-novel-voxel-seam'
+                  : null,
+              metrics: { routing_tier: routingTier },
+              evidence_bundle: {
+                schema_version: '1.0.0',
+                run_id: 'run-adaptive-test',
+                product: 'surface',
+                input_sha256: GOLDEN_ASSET_FALLBACKS.surface.input_sha256,
+                bundle_sha256: isBlocked ? CSG_SHA_BLOCKED : CSG_SHA_PASS,
+                fundamental_limit: 'waiting_or_movement',
+                model_id: 'lumen-adaptive-csg-surgeon-v1',
+                params_hash: CSG_SHA_PASS,
+                c2pa_verified: true,
+                gate_status: gateStatus,
+                review_status: 'draft_awaiting_meaning_review',
+                claims_allowed: false,
+                metrics: {},
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
         if (url.endsWith('/v1/surface/procedural-csg')) {
           const body = JSON.parse(String(init?.body ?? '{}')) as {
             csg_script: string;
@@ -378,6 +498,41 @@ describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH
       expect(screen.getByTestId('csg-gate-pill')).toHaveTextContent('INVARIANT 2 PASS');
     });
     expect(screen.getByTestId('csg-connectivity-pill')).toHaveTextContent('ASSEMBLY CONNECTED');
+  });
+
+  it('exercises ADR-005 3-Tier Adaptive CSG Surgeon scenarios, Anti-Degradation Guard, Cross-Task SVG, and Skill Bank', async () => {
+    render(<ProceduralCsgView />);
+
+    // Initial mount runs Watertight Scan -> Tier 1 Fast Compiled 12 ms
+    await waitFor(() => {
+      expect(screen.getByTestId('adaptive-tier-badge')).toHaveTextContent('FAST_COMPILED_SURFACE');
+    });
+    expect(screen.getByTestId('adaptive-gate-pill')).toHaveTextContent('PASS');
+    expect(screen.getByTestId('adaptive-latency-readout')).toHaveTextContent('12 ms');
+    expect(screen.getByTestId('cross-task-composition-svg')).toBeInTheDocument();
+    expect(screen.getByTestId('csg-skill-bank-list')).toHaveTextContent('DiscreteLaplacian + SeamWeld');
+
+    // Tier 2: Non-Manifold Seam -> Distilled Skill Hit 35 ms
+    fireEvent.click(screen.getByTestId('adaptive-scenario-seam'));
+    await waitFor(() => {
+      expect(screen.getByTestId('adaptive-tier-badge')).toHaveTextContent('DISTILLED_CSG_SKILL_HIT');
+    });
+    expect(screen.getByTestId('adaptive-latency-readout')).toHaveTextContent('35 ms');
+    expect(screen.getByTestId('adaptive-gate-pill')).toHaveTextContent('PASS');
+
+    // Tier 3: ReCoSplat Drift Handoff -> Agentic CSG Surgeon PASS
+    fireEvent.click(screen.getByTestId('adaptive-scenario-recosplat'));
+    await waitFor(() => {
+      expect(screen.getByTestId('adaptive-tier-badge')).toHaveTextContent('AGENTIC_CSG_SURGEON');
+    });
+    expect(screen.getByTestId('adaptive-gate-pill')).toHaveTextContent('PASS');
+
+    // Tier 3: BRDF Energy Blowup -> Anti-Degradation Guard Preserves Baseline
+    fireEvent.click(screen.getByTestId('adaptive-scenario-brdf-blowup'));
+    await waitFor(() => {
+      expect(screen.getByTestId('adaptive-gate-pill')).toHaveTextContent('GATED_BLOCKED');
+    });
+    expect(screen.getByTestId('adaptive-guard-banner')).toHaveTextContent('Baseline Preserved');
   });
 
   it('renders enhanced SIGGRAPH lab toys (Contact oscilloscope, Shader 16.6 ms HUD + scrubber, Twin interop inspector)', async () => {

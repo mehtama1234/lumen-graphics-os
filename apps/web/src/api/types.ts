@@ -250,6 +250,64 @@ export interface ProceduralCsgResponse {
   evidence_bundle: EvidenceBundle;
 }
 
+export type AdaptiveCsgRoutingTier =
+  | 'FAST_COMPILED_SURFACE'
+  | 'DISTILLED_CSG_SKILL_HIT'
+  | 'AGENTIC_CSG_SURGEON';
+
+export interface CsgSkillRecord {
+  skill_id: string;
+  failure_signature: string;
+  operator_chain: string;
+  source_paper: string;
+  repair_script: string;
+  skill_sha256: string;
+  seeded: boolean;
+  verified_invariant_2: boolean;
+  bundle_sha256?: string | null;
+  tenant_id: string;
+}
+
+export interface AdaptiveCsgRequest {
+  input_sha256: string;
+  failure_signature?: string | null;
+  non_manifold_edges?: number;
+  brdf_energy_max?: number;
+  baseline_error_mm?: number;
+  candidate_script?: string | null;
+  candidate_non_manifold_edges?: number | null;
+  candidate_brdf_energy_max?: number | null;
+  candidate_error_mm?: number | null;
+  force_tier3_surgeon?: boolean;
+  promote_on_pass?: boolean;
+}
+
+export interface AdaptiveCsgResponse {
+  routing_tier: AdaptiveCsgRoutingTier;
+  latency_ms: number;
+  agent_compute_ms: number;
+  gate_status: GateStatus;
+  gate_reason: string;
+  matched_skill_id?: string | null;
+  matched_skill_sha256?: string | null;
+  ast_safe: boolean;
+  ast_violations: string[];
+  anti_degradation_triggered: boolean;
+  baseline_preserved: boolean;
+  promoted_to_skill_bank: boolean;
+  promoted_skill_id?: string | null;
+  metrics: Record<string, unknown>;
+  evidence_bundle: EvidenceBundle;
+}
+
+export interface CsgSkillBankResponse {
+  tenant_id: string;
+  total_skills: number;
+  seeded_count: number;
+  promoted_count: number;
+  skills: CsgSkillRecord[];
+}
+
 export interface SiggraphPillarNavItem {
   id: string;
   labId: string;
