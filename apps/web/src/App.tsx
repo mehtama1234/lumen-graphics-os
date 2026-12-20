@@ -24,6 +24,7 @@ const TwinView = lazy(() =>
 const ProceduralCsgView = lazy(() =>
   import('./views/ProceduralCsgView').then((m) => ({ default: m.ProceduralCsgView })),
 );
+const ConferenceView = lazy(() => import('./views/ConferenceView'));
 
 // Scale-model pages (/s2s/*): split into their own chunk with their CSS and fonts,
 // so the initial bundle budget only covers Lumen Studio.
@@ -119,6 +120,14 @@ export const AppRoutes: React.FC = () => (
         element={
           <LazyStage label="Loading CSG Workbench...">
             <ProceduralCsgView />
+          </LazyStage>
+        }
+      />
+      <Route
+        path="/conference"
+        element={
+          <LazyStage label="Loading SIGGRAPH 2026 Conference Suite...">
+            <ConferenceView />
           </LazyStage>
         }
       />

@@ -273,6 +273,18 @@ export const StudioShell: React.FC = () => {
                   <span className="lm-nav-desc">Typed-Mate Workbench</span>
                 </NavLink>
               </li>
+              <li>
+                <NavLink
+                  to="/conference"
+                  className={({ isActive }) =>
+                    `lm-nav-link ${isActive ? 'lm-nav-link--active' : ''}`
+                  }
+                  data-testid="nav-conference"
+                >
+                  <span className="lm-nav-name">Conference 2026</span>
+                  <span className="lm-nav-desc">Keynote · Whitepaper · Course</span>
+                </NavLink>
+              </li>
             </ul>
           </div>
 
