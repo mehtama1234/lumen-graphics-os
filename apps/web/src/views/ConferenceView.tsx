@@ -36,7 +36,7 @@ const SLIDES: GraphicsSlide[] = [
   {
     num: '02',
     kicker: 'PILLAR 01 · GEOMETRY & SURFACE TRUTH',
-    title: 'Raw triangle soups look smooth in previews,',
+    title: 'Loose triangle meshes look smooth in previews,',
     emphasis: 'yet crash printers and physics solvers.',
     thesis:
       'Watertight Signed Distance Fields enforce zero open boundary edges and consistent outward normals, paired with OpenPBR materials for identical cross-renderer shading.',
@@ -46,10 +46,10 @@ const SLIDES: GraphicsSlide[] = [
       ['Lab 01 Status', 'PASS'],
       ['Lumen Product', 'Surface'],
     ],
-    visualLabels: ['Triangle Soup', 'Watertight SDF', 'OpenPBR Lock', '0 Open Edges'],
+    visualLabels: ['48 Open Cracks', 'Watertight SDF', 'OpenPBR Lock', '0 Open Edges'],
     footnote: 'Boundary constraint: every manifold edge must belong to exactly two faces.',
     talkTrack:
-      'Compare a leaky paper boat to a sealed hull—both look fine on a shelf until you drop them into water.',
+      'Preview screens draw triangles one by one without checking if neighboring edges meet, hiding cracks until a slicer or physics solver checks interior volume.',
   },
   {
     num: '03',
@@ -85,7 +85,7 @@ const SLIDES: GraphicsSlide[] = [
     visualLabels: ['Uniform Noise', 'Bright Lobes', '16.6 ms Cap', '<2.0% Flux Err'],
     footnote: 'Waiting/movement limit: frame times above 16.6 ms trip GATED_BLOCKED.',
     talkTrack:
-      'Use the flashlight-in-a-warehouse picture: point your light at the bright exits, not the empty floor tiles.',
+      'In a dark room lit by one small lamp, uniform rays miss the lamp 90% of the time; aiming rays toward bright lamps and dividing by sampling odds cuts noise cleanly.',
   },
   {
     num: '05',
@@ -103,7 +103,7 @@ const SLIDES: GraphicsSlide[] = [
     visualLabels: ['Baked Photo', 'Albedo+Normal', 'New Key Lamp', '98% Silhouette'],
     footnote: 'Information limit: unconditioned re-prompting shifts stitches and geometry on every edit.',
     talkTrack:
-      'In a real photo studio, you bolt the product to a tripod and move only the lamp—inverse rendering brings that rule to digital assets.',
+      'Because pixel brightness equals paint color times incoming light, splitting paint, surface tilt, roughness, and light lets you rotate the lamp without moving edges.',
   },
   {
     num: '06',
