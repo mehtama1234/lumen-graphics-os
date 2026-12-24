@@ -5,13 +5,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
-import { CLAIMS, GATE_METRICS, MODEL, STEPS } from '../s2s/content';
-import { MIN_DESKTOP_SCALE, MIN_LABEL_PX, MODEL_LABEL_FS, buildModel, detailCrop } from '../s2s/model';
-import recorded from './fixtures/s2s-api-mock.json';
+import { CLAIMS, GATE_METRICS, MODEL, STEPS } from '../guide/content';
+import { MIN_DESKTOP_SCALE, MIN_LABEL_PX, MODEL_LABEL_FS, buildModel, detailCrop } from '../guide/model';
+import recorded from './fixtures/guide-api-mock.json';
 
 const SRC_ROOT = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(SRC_ROOT, '..', '..', '..');
-const S2S_DIR = path.join(SRC_ROOT, 's2s');
+const GUIDE_DIR = path.join(SRC_ROOT, 'guide');
 const HEX_COLOR_RE = /#[0-9a-fA-F]{3,8}\b/g;
 
 function json(body: unknown, status = 200): Response {
@@ -64,7 +64,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('S2S scale-model engine', () => {
+describe('scale-model engine', () => {
   const focuses = [MODEL.focus, ...STEPS.map((s) => s.part)];
 
   it('never lets a leader cross a face, assembled, mid-explode or exploded, for every focus part', () => {
@@ -106,29 +106,29 @@ describe('S2S scale-model engine', () => {
   });
 });
 
-describe('S2S design-system compliance', () => {
-  const files = fs.readdirSync(S2S_DIR, { recursive: true }).map(String);
+describe('design-system compliance', () => {
+  const files = fs.readdirSync(GUIDE_DIR, { recursive: true }).map(String);
   const css = files.filter((f) => f.endsWith('.css'));
 
-  it('holds zero hex colour literals anywhere under src/s2s', () => {
+  it('holds zero hex colour literals anywhere under src/guide', () => {
     for (const f of files.filter((x) => /\.(css|ts|tsx)$/.test(x))) {
-      expect(fs.readFileSync(path.join(S2S_DIR, f), 'utf-8').match(HEX_COLOR_RE) ?? [], f).toEqual([]);
+      expect(fs.readFileSync(path.join(GUIDE_DIR, f), 'utf-8').match(HEX_COLOR_RE) ?? [], f).toEqual([]);
     }
   });
 
-  it('keeps colour values only in s2s-tokens.css, inside @layer sd.tokens and scoped to .s2s', () => {
-    const tokens = fs.readFileSync(path.join(S2S_DIR, 's2s-tokens.css'), 'utf-8');
+  it('keeps colour values only in guide-tokens.css, inside @layer sd.tokens and scoped to .guide', () => {
+    const tokens = fs.readFileSync(path.join(GUIDE_DIR, 'guide-tokens.css'), 'utf-8');
     expect(tokens).toContain('@layer sd.tokens {');
-    expect(tokens).toMatch(/@layer sd\.tokens \{\s*\.s2s \{/);
+    expect(tokens).toMatch(/@layer sd\.tokens \{\s*\.guide \{/);
     expect(tokens).not.toContain(':root');
-    for (const f of css.filter((x) => x !== 's2s-tokens.css')) {
-      const body = fs.readFileSync(path.join(S2S_DIR, f), 'utf-8');
+    for (const f of css.filter((x) => x !== 'guide-tokens.css')) {
+      const body = fs.readFileSync(path.join(GUIDE_DIR, f), 'utf-8');
       expect(body.match(/\brgba?\(|\bhsla?\(/g) ?? [], f).toEqual([]);
     }
   });
 
-  it('wraps the S2S stylesheet in @layer sd.boards with every selector under .s2s, and no gradients or raster images', () => {
-    const body = fs.readFileSync(path.join(S2S_DIR, 's2s.css'), 'utf-8');
+  it('wraps the stylesheet in @layer sd.boards with every selector under .guide, and no gradients or raster images', () => {
+    const body = fs.readFileSync(path.join(GUIDE_DIR, 'guide.css'), 'utf-8');
     expect(body).toContain('@layer sd.boards {');
     expect(body).not.toMatch(/gradient\(/);
     expect(body).not.toMatch(/\.(png|jpe?g|gif|webp)\b/);
@@ -137,27 +137,27 @@ describe('S2S design-system compliance', () => {
       .map((m) => m[1].trim())
       .filter((s) => s && !/^(from|to|\d+%)$/.test(s));
     for (const sel of selectors) {
-      for (const part of sel.split(',')) expect(part.trim(), sel).toMatch(/^\.s2s\b/);
+      for (const part of sel.split(',')) expect(part.trim(), sel).toMatch(/^\.guide\b/);
     }
   });
 
   it('does not create a local tokens.css', () => {
     expect(fs.existsSync(path.join(SRC_ROOT, 'styles', 'tokens.css'))).toBe(false);
-    expect(fs.existsSync(path.join(S2S_DIR, 'tokens.css'))).toBe(false);
+    expect(fs.existsSync(path.join(GUIDE_DIR, 'tokens.css'))).toBe(false);
   });
 
   it('self-hosts its fonts under family names that cannot collide with the shared package', () => {
-    const body = fs.readFileSync(path.join(S2S_DIR, 's2s.css'), 'utf-8');
+    const body = fs.readFileSync(path.join(GUIDE_DIR, 'guide.css'), 'utf-8');
     const families = [...body.matchAll(/font-family:\s*'([^']+)'/g)].map((m) => m[1]);
     expect(families.length).toBe(6);
-    for (const fam of families) expect(fam.startsWith('s2s-')).toBe(true);
+    for (const fam of families) expect(fam.startsWith('guide-')).toBe(true);
     for (const src of body.matchAll(/url\('\.\/fonts\/([^']+)'\)/g)) {
-      expect(fs.existsSync(path.join(S2S_DIR, 'fonts', src[1]))).toBe(true);
+      expect(fs.existsSync(path.join(GUIDE_DIR, 'fonts', src[1]))).toBe(true);
     }
   });
 });
 
-describe('S2S evidence lines still match the repo', () => {
+describe('Guide evidence lines still match the repo', () => {
   /** Strip a leading/trailing ellipsis used to shorten long quotes. */
   const core = (q: string) => q.replace(/^…/, '').replace(/…$/, '');
 
@@ -176,13 +176,13 @@ describe('S2S evidence lines still match the repo', () => {
   });
 });
 
-describe('S2S routes', () => {
-  it('keeps Lumen Studio routes untouched and lazy-loads /s2s', async () => {
+describe('Guide routes', () => {
+  it('keeps Lumen Studio routes untouched and lazy-loads /guide', async () => {
     stubApi();
-    renderAt('/s2s');
-    expect(await screen.findByTestId('s2s-root')).toBeInTheDocument();
+    renderAt('/guide');
+    expect(await screen.findByTestId('guide-root')).toBeInTheDocument();
     expect(screen.queryByTestId('studio-center-stage')).not.toBeInTheDocument();
-    const toggle = screen.getByTestId('s2s-explode-toggle');
+    const toggle = screen.getByTestId('guide-explode-toggle');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -192,8 +192,8 @@ describe('S2S routes', () => {
 
   it('highlights the part of the opened step on the how-it-works page', async () => {
     stubApi();
-    renderAt('/s2s/how');
-    const step = await screen.findByTestId('s2s-step-4');
+    renderAt('/guide/how');
+    const step = await screen.findByTestId('guide-step-4');
     fireEvent.click(step);
     expect(step).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(/packages\/orchestrator\/dag\.py:80-81/)).toBeVisible();
@@ -203,38 +203,38 @@ describe('S2S routes', () => {
 
   it('shows a claim with its file:line and quote on the evidence page', async () => {
     stubApi();
-    renderAt('/s2s/evidence');
+    renderAt('/guide/evidence');
     fireEvent.click(await screen.findByRole('button', { name: /Real GPU worker output/ }));
-    const ins = screen.getByTestId('s2s-evidence-inspector');
+    const ins = screen.getByTestId('guide-evidence-inspector');
     expect(within(ins).getByText('Source: packages/workers/gpu_worker.py:26')).toBeInTheDocument();
-    expect(within(screen.getByTestId('s2s-corrected')).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(screen.getByTestId('guide-corrected')).getAllByRole('listitem')).toHaveLength(5);
   });
 
   it('moves between slides with the arrow keys and keeps a phone slide-text block', async () => {
     stubApi();
-    renderAt('/s2s/deck');
-    const count = await screen.findByTestId('s2s-deck-count');
+    renderAt('/guide/deck');
+    const count = await screen.findByTestId('guide-deck-count');
     expect(count).toHaveTextContent('1 / 5');
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     expect(count).toHaveTextContent('4 / 5');
-    expect(screen.getByTestId('s2s-deck-notes')).toHaveTextContent('What is not proven');
+    expect(screen.getByTestId('guide-deck-notes')).toHaveTextContent('What is not proven');
     fireEvent.keyDown(document, { key: 'ArrowLeft' });
     expect(count).toHaveTextContent('3 / 5');
-    expect(screen.getByTestId('s2s-deck-full')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('guide-deck-full')).toHaveAttribute('aria-pressed', 'false');
   });
 });
 
-describe('S2S bundle queue (live API state)', () => {
+describe('Guide bundle queue (live API state)', () => {
   it('goes from ghost skeleton to live run values, limits and gates read from the API', async () => {
     const fetchMock = stubApi();
-    renderAt('/s2s/queue');
-    expect(screen.getByTestId('s2s-queue-loading')).toHaveAttribute('aria-busy', 'true');
+    renderAt('/guide/queue');
+    expect(screen.getByTestId('guide-queue-loading')).toHaveAttribute('aria-busy', 'true');
 
-    const table = await screen.findByTestId('s2s-queue-table');
+    const table = await screen.findByTestId('guide-queue-table');
     const contactRow = await within(table).findByTestId(
-      `s2s-queue-row-${recorded.runs.contact.evidence_bundle.input_sha256}:energy_drift_pct`,
+      `guide-queue-row-${recorded.runs.contact.evidence_bundle.input_sha256}:energy_drift_pct`,
     );
     // Live worker value (not the golden fixture's 0.42), the limit served by the gate, and its status.
     await within(contactRow).findByText(String(recorded.runs.contact.metrics.energy_drift_pct));
@@ -242,7 +242,7 @@ describe('S2S bundle queue (live API state)', () => {
     expect(within(contactRow).getByText('Inv 3 · PASS')).toBeInTheDocument();
     expect(within(contactRow).getByText(/no endpoint · specs\/fixtures\/contact\.json:22/)).toBeInTheDocument();
 
-    const zeroRule = screen.getByTestId(`s2s-queue-row-${recorded.runs.contact.evidence_bundle.input_sha256}:max_penetration_mm`);
+    const zeroRule = screen.getByTestId(`guide-queue-row-${recorded.runs.contact.evidence_bundle.input_sha256}:max_penetration_mm`);
     expect(within(zeroRule).getByText(/limit not served · packages\/core\/invariants\.py:112/)).toBeInTheDocument();
 
     const urls = fetchMock.mock.calls.map(([u]) => String(u));
@@ -250,36 +250,36 @@ describe('S2S bundle queue (live API state)', () => {
     const runCall = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/v1/contact/simulate'));
     expect(JSON.parse(String(runCall?.[1]?.body))).toEqual({ input_sha256: recorded.runs.contact.evidence_bundle.input_sha256 });
 
-    expect(screen.getByTestId('s2s-queue-worker')).toHaveTextContent('mock · API 0.1.0');
+    expect(screen.getByTestId('guide-queue-worker')).toHaveTextContent('mock · API 0.1.0');
     fireEvent.click(within(contactRow).getByRole('button', { name: recorded.assets[1].name }));
-    const detail = await screen.findByTestId('s2s-queue-detail');
+    const detail = await screen.findByTestId('guide-queue-detail');
     expect(within(detail).getByText(recorded.runs.contact.evidence_bundle.bundle_sha256)).toBeInTheDocument();
     expect(within(detail).getByText(/needs a service credential/)).toBeInTheDocument();
   });
 
   it('shows an error with retry when the asset list fails, then recovers', async () => {
     stubApi({ assetsFailOnce: true });
-    renderAt('/s2s/queue');
-    const err = await screen.findByTestId('s2s-queue-error');
+    renderAt('/guide/queue');
+    const err = await screen.findByTestId('guide-queue-error');
     expect(err).toHaveAttribute('role', 'alert');
     expect(within(err).getByText(/HTTP 503 on \/v1\/assets/)).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('s2s-queue-retry'));
-    expect(await screen.findByTestId('s2s-queue-table')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('guide-queue-retry'));
+    expect(await screen.findByTestId('guide-queue-table')).toBeInTheDocument();
   });
 
   it('shows the empty state when no asset is pinned', async () => {
     stubApi({ assets: [] });
-    renderAt('/s2s/queue');
-    expect(await screen.findByTestId('s2s-queue-empty')).toHaveTextContent('No assets pinned yet');
+    renderAt('/guide/queue');
+    expect(await screen.findByTestId('guide-queue-empty')).toHaveTextContent('No assets pinned yet');
   });
 
   it('filters rows by search and offers to clear an empty result', async () => {
     stubApi();
-    renderAt('/s2s/queue');
-    await screen.findByTestId('s2s-queue-table');
-    fireEvent.change(screen.getByTestId('s2s-queue-search'), { target: { value: 'frame_time' } });
+    renderAt('/guide/queue');
+    await screen.findByTestId('guide-queue-table');
+    fireEvent.change(screen.getByTestId('guide-queue-search'), { target: { value: 'frame_time' } });
     await waitFor(() => expect(screen.getByText(/^1 of 9 gate checks$/)).toBeInTheDocument());
-    fireEvent.change(screen.getByTestId('s2s-queue-search'), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByTestId('guide-queue-search'), { target: { value: 'zzz' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Clear search' }));
     expect(await screen.findByText(/^9 of 9 gate checks$/)).toBeInTheDocument();
   });

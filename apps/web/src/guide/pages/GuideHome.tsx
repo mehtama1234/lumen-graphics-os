@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import { GHOSTS, HOME, MODEL } from '../content';
 import { ModelFigure, useExplode } from '../ModelFigure';
 import { TitleBlock } from '../ModelSvg';
-import { S2S_BASE, Split } from '../S2SLayout';
+import { GUIDE_BASE, Split } from '../GuideLayout';
 
 const heroMaxH = () => Math.max(300, window.innerHeight - 64 - 40 - 170);
 
-export const S2SHome: React.FC = () => {
+export const GuideHome: React.FC = () => {
   const [t, explode] = useExplode(0);
   const [on, setOn] = React.useState(false);
   const toggle = () => {
@@ -33,12 +33,12 @@ export const S2SHome: React.FC = () => {
                 type="button"
                 aria-pressed={on}
                 aria-controls="hero-fig"
-                data-testid="s2s-explode-toggle"
+                data-testid="guide-explode-toggle"
                 onClick={toggle}
               >
                 [ view : {on ? 'exploded' : 'assembled'} ]
               </button>
-              <Link className="cta ghost" to={`${S2S_BASE}/how`}>
+              <Link className="cta ghost" to={`${GUIDE_BASE}/how`}>
                 How it works
               </Link>
             </div>
@@ -72,7 +72,7 @@ export const S2SHome: React.FC = () => {
           </h2>
           <div className="grid g3">
             {GHOSTS.map((g) => (
-              <article key={g.tag} className="card ghostcard hatch" data-testid={`s2s-ghost-${g.tag}`}>
+              <article key={g.tag} className="card ghostcard hatch" data-testid={`guide-ghost-${g.tag}`}>
                 <p className="eyebrow">Unknown · {g.tag}</p>
                 <h3 className="on-paper">{g.name}</h3>
                 <p className="on-paper">
@@ -86,7 +86,7 @@ export const S2SHome: React.FC = () => {
             ))}
           </div>
           <p style={{ marginTop: 20 }}>
-            <Link to={`${S2S_BASE}/evidence`}>See every number and its source</Link>
+            <Link to={`${GUIDE_BASE}/evidence`}>See every number and its source</Link>
           </p>
         </div>
       </section>
@@ -107,4 +107,4 @@ export const S2SHome: React.FC = () => {
   );
 };
 
-export default S2SHome;
+export default GuideHome;

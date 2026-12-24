@@ -4,7 +4,7 @@ import type { DeckSlide } from '../content';
 import { DECK, DECK_GHOSTS, DECK_HONESTY, DECK_HOW, DECK_PROOF, MODEL } from '../content';
 import { buildModel } from '../model';
 import { ModelSvg, TitleBlock } from '../ModelSvg';
-import { Split } from '../S2SLayout';
+import { Split } from '../GuideLayout';
 
 const STAGE_W = 960;
 const STAGE_H = 540;
@@ -75,7 +75,7 @@ const Art: React.FC<{ slide: DeckSlide; model: ReturnType<typeof buildModel> }> 
   }
 };
 
-export const S2SDeck: React.FC = () => {
+export const GuideDeck: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const n = DECK.length;
@@ -174,7 +174,7 @@ export const S2SDeck: React.FC = () => {
         ref={shellRef}
         className={`deck-shell${full ? ' full' : ''}`}
         aria-label="Deck. Use the left and right arrow keys."
-        data-testid="s2s-deck"
+        data-testid="guide-deck"
       >
         <div className="wrap">
           <div className="stage-box" ref={boxRef}>
@@ -209,7 +209,7 @@ export const S2SDeck: React.FC = () => {
             </div>
           </div>
           <div className="deck-bar">
-            <button className="cta" type="button" onClick={() => go(i - 1)} data-testid="s2s-deck-prev">
+            <button className="cta" type="button" onClick={() => go(i - 1)} data-testid="guide-deck-prev">
               ← Previous
             </button>
             <div className="dots">
@@ -226,19 +226,19 @@ export const S2SDeck: React.FC = () => {
                 </button>
               ))}
             </div>
-            <span className="dcount" aria-live="polite" data-testid="s2s-deck-count">
+            <span className="dcount" aria-live="polite" data-testid="guide-deck-count">
               {i + 1} / {n}
             </span>
-            <button className="cta" type="button" onClick={() => go(i + 1)} data-testid="s2s-deck-next">
+            <button className="cta" type="button" onClick={() => go(i + 1)} data-testid="guide-deck-next">
               Next →
             </button>
           </div>
           <div className="deck-tools">
-            <button className="cta ghost" type="button" aria-pressed={full} onClick={toggleFull} data-testid="s2s-deck-full">
+            <button className="cta ghost" type="button" aria-pressed={full} onClick={toggleFull} data-testid="guide-deck-full">
               {full ? 'Exit full screen' : 'Full screen'}
             </button>
           </div>
-          <section className="dnotes" aria-live="polite" aria-label="Slide text" data-testid="s2s-deck-notes">
+          <section className="dnotes" aria-live="polite" aria-label="Slide text" data-testid="guide-deck-notes">
             <p className="eyebrow">
               Slide {i + 1} of {n} · {cur.eyebrow}
             </p>
@@ -261,4 +261,4 @@ export const S2SDeck: React.FC = () => {
   );
 };
 
-export default S2SDeck;
+export default GuideDeck;

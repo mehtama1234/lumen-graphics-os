@@ -2,9 +2,9 @@ import React from 'react';
 import { HOW, STEPS } from '../content';
 import { ModelFigure } from '../ModelFigure';
 import { TitleBlock } from '../ModelSvg';
-import { Split } from '../S2SLayout';
+import { Split } from '../GuideLayout';
 
-export const S2SHow: React.FC = () => {
+export const GuideHow: React.FC = () => {
   const [open, setOpen] = React.useState<number | null>(null);
   const [focus, setFocus] = React.useState(STEPS[0].part);
   const focusName = STEPS.find((s) => s.part === focus)?.partName ?? '';
@@ -33,14 +33,14 @@ export const S2SHow: React.FC = () => {
                     className="step-btn"
                     type="button"
                     aria-expanded={isOpen}
-                    aria-controls={`s2s-step-${k + 1}`}
-                    data-testid={`s2s-step-${k + 1}`}
+                    aria-controls={`guide-step-${k + 1}`}
+                    data-testid={`guide-step-${k + 1}`}
                     onClick={() => toggle(k)}
                   >
                     <span className="k">{String(k + 1).padStart(2, '0')}</span>
                     <span>{s.title}</span>
                   </button>
-                  <div className="step-body" id={`s2s-step-${k + 1}`} hidden={!isOpen}>
+                  <div className="step-body" id={`guide-step-${k + 1}`} hidden={!isOpen}>
                     <p>{s.body}</p>
                     <p className="mono">Code: {s.src}</p>
                     <p className="mono">On the model: {s.partName}</p>
@@ -69,4 +69,4 @@ export const S2SHow: React.FC = () => {
   );
 };
 
-export default S2SHow;
+export default GuideHow;

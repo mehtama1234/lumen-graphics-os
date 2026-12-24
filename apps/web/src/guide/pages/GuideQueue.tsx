@@ -4,7 +4,7 @@ import { fetchAssets, fetchHealth, runProductWithDefaults } from '../../api/clie
 import type { AssetRecord, GateEvaluation, ProductName, ProductResponse } from '../../api/types';
 import type { GateMetric } from '../content';
 import { GATE_METRICS, QUEUE } from '../content';
-import { Split } from '../S2SLayout';
+import { Split } from '../GuideLayout';
 
 /** Asset kind -> product pipeline (inverse of StudioShell's PRODUCT_TO_KIND). */
 const KIND_TO_PRODUCT: Record<string, ProductName> = {
@@ -82,7 +82,7 @@ const GateCell: React.FC<{ run: RunState; row: Row }> = ({ run, row }) => {
   );
 };
 
-export const S2SQueue: React.FC = () => {
+export const GuideQueue: React.FC = () => {
   const [q, setQ] = React.useState('');
   const [selKey, setSelKey] = React.useState<string | null>(null);
   const [manualRun, setManualRun] = React.useState(false);
@@ -115,7 +115,7 @@ export const S2SQueue: React.FC = () => {
   );
   const runQueries = useQueries({
     queries: runnable.map(({ asset, product }) => ({
-      queryKey: ['s2s-run', product, asset.payload_sha256],
+      queryKey: ['guide-run', product, asset.payload_sha256],
       queryFn: ({ signal }: { signal: AbortSignal }) => runProductWithDefaults(product, asset.payload_sha256, signal),
       enabled,
       staleTime: Infinity,
@@ -161,7 +161,7 @@ export const S2SQueue: React.FC = () => {
   let view: React.ReactNode;
   if (assets.isPending) {
     view = (
-      <div aria-busy="true" data-testid="s2s-queue-loading">
+      <div aria-busy="true" data-testid="guide-queue-loading">
         <p className="sr">Loading {QUEUE.noun}…</p>
         <div className="skel-rows" aria-hidden="true">
           {[1, 2, 3, 4, 5].map((k) => (
@@ -179,20 +179,20 @@ export const S2SQueue: React.FC = () => {
     );
   } else if (assets.isError) {
     view = (
-      <div className="notice errbox" role="alert" data-testid="s2s-queue-error">
+      <div className="notice errbox" role="alert" data-testid="guide-queue-error">
         <div>
           <p className="eyebrow">Error</p>
           <p className="msg">{QUEUE.error}</p>
           <p className="detail">{assets.error instanceof Error ? assets.error.message : String(assets.error)}</p>
         </div>
-        <button className="cta" type="button" onClick={retryAssets} disabled={assets.isFetching} data-testid="s2s-queue-retry">
+        <button className="cta" type="button" onClick={retryAssets} disabled={assets.isFetching} data-testid="guide-queue-retry">
           {assets.isFetching ? 'Retrying…' : 'Retry'}
         </button>
       </div>
     );
   } else if (rows.length === 0) {
     view = (
-      <div className="notice ghostbox" data-testid="s2s-queue-empty">
+      <div className="notice ghostbox" data-testid="guide-queue-empty">
         <div>
           <p className="eyebrow">Empty</p>
           <p className="msg">{QUEUE.empty}</p>
@@ -227,7 +227,7 @@ export const S2SQueue: React.FC = () => {
           {shown.length} of {rows.length} {QUEUE.noun}
         </p>
         <div className="tbl-wrap">
-          <table data-testid="s2s-queue-table">
+          <table data-testid="guide-queue-table">
             <caption className="sr">Bundle queue: each pinned asset&apos;s key metrics against its gate</caption>
             <thead>
               <tr>
@@ -243,7 +243,7 @@ export const S2SQueue: React.FC = () => {
               {shown.map((row) => {
                 const run = runOf(row.asset.payload_sha256);
                 return (
-                  <tr key={row.key} className={row.key === selKey ? 'sel' : undefined} data-testid={`s2s-queue-row-${row.key}`}>
+                  <tr key={row.key} className={row.key === selKey ? 'sel' : undefined} data-testid={`guide-queue-row-${row.key}`}>
                     <td>
                       <button type="button" className="rowbtn" aria-pressed={row.key === selKey} onClick={() => setSelKey(row.key)}>
                         {row.asset.name}
@@ -286,15 +286,15 @@ export const S2SQueue: React.FC = () => {
         <p className="lead">{QUEUE.lead}</p>
         <form className="controls" role="search" onSubmit={(e) => e.preventDefault()}>
           <div className="field" style={{ flex: '1 1 260px', maxWidth: 420 }}>
-            <label htmlFor="s2s-q">Search {QUEUE.noun}</label>
+            <label htmlFor="guide-q">Search {QUEUE.noun}</label>
             <input
-              id="s2s-q"
+              id="guide-q"
               ref={searchRef}
               type="search"
               autoComplete="off"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              data-testid="s2s-queue-search"
+              data-testid="guide-queue-search"
             />
             <span className="hint">Filters the list. Nothing leaves this page.</span>
           </div>
@@ -302,7 +302,7 @@ export const S2SQueue: React.FC = () => {
             <span className="mono" style={{ fontSize: 13, fontWeight: 500 }}>
               Worker
             </span>
-            <div className="statusline" data-testid="s2s-queue-worker">
+            <div className="statusline" data-testid="guide-queue-worker">
               {health.isPending ? (
                 <Skel />
               ) : health.isError ? (
@@ -313,14 +313,14 @@ export const S2SQueue: React.FC = () => {
                 </span>
               )}
               {!autoRun && !manualRun && runnable.length > 0 && (
-                <button className="cta" type="button" onClick={() => setManualRun(true)} data-testid="s2s-queue-run">
+                <button className="cta" type="button" onClick={() => setManualRun(true)} data-testid="guide-queue-run">
                   Run gate checks
                 </button>
               )}
             </div>
           </div>
         </form>
-        <div id="s2s-queue-view">{view}</div>
+        <div id="guide-queue-view">{view}</div>
         <p className="cap" style={{ marginTop: 16 }}>
           {QUEUE.foot}
         </p>
@@ -337,7 +337,7 @@ const Detail: React.FC<{ row: Row; run: RunState }> = ({ row, run }) => {
   const c2pa = (row.asset.c2pa_manifest as { verified?: unknown }).verified;
   const b = run.data?.evidence_bundle;
   return (
-    <aside ref={ref} tabIndex={-1} className="card detail-card" aria-label={`Selected: ${row.asset.name}`} data-testid="s2s-queue-detail">
+    <aside ref={ref} tabIndex={-1} className="card detail-card" aria-label={`Selected: ${row.asset.name}`} data-testid="guide-queue-detail">
       <p className="eyebrow">Selected · from GET /v1/assets{row.product ? ` and the ${row.product} run` : ''}</p>
       <h3>{row.asset.name}</h3>
       <dl>
@@ -378,4 +378,4 @@ const Detail: React.FC<{ row: Row; run: RunState }> = ({ row, run }) => {
   );
 };
 
-export default S2SQueue;
+export default GuideQueue;

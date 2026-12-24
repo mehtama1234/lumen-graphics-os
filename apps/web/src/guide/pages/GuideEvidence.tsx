@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { ClaimKind } from '../content';
 import { CLAIMS, CLAIM_KINDS, CORRECTED, EVIDENCE } from '../content';
 import { TitleBlock, tokVar, useSafeId } from '../ModelSvg';
-import { Split } from '../S2SLayout';
+import { Split } from '../GuideLayout';
 
 /** Line swatch: solid = in code, dashed = re-run, dotted = docs, double = conflict, hatched box = unknown. */
 const EvSwatch: React.FC<{ kind: ClaimKind }> = ({ kind }) => {
@@ -37,7 +37,7 @@ const EvSwatch: React.FC<{ kind: ClaimKind }> = ({ kind }) => {
   );
 };
 
-export const S2SEvidence: React.FC = () => {
+export const GuideEvidence: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const sel = params.get('c');
   const insRef = React.useRef<HTMLElement>(null);
@@ -68,7 +68,7 @@ export const S2SEvidence: React.FC = () => {
             <p className="eyebrow" style={{ marginBottom: 12 }}>
               Numbers by how we know them · counted from the table
             </p>
-            <div className="evbars" data-testid="s2s-evbars">
+            <div className="evbars" data-testid="guide-evbars">
               {CLAIM_KINDS.map(({ kind, label }) => {
                 const n = counts[kind] ?? 0;
                 return (
@@ -98,7 +98,7 @@ export const S2SEvidence: React.FC = () => {
             tabIndex={-1}
             aria-live="polite"
             className="notice ghostbox ins"
-            data-testid="s2s-evidence-inspector"
+            data-testid="guide-evidence-inspector"
           >
             {selected ? (
               <>
@@ -119,7 +119,7 @@ export const S2SEvidence: React.FC = () => {
           </aside>
         </div>
         <div className="tbl-wrap" style={{ marginTop: 28 }}>
-          <table data-testid="s2s-evidence-table">
+          <table data-testid="guide-evidence-table">
             <caption className="eyebrow">Every number on these pages, with its source file and line</caption>
             <thead>
               <tr>
@@ -149,8 +149,8 @@ export const S2SEvidence: React.FC = () => {
             </tbody>
           </table>
         </div>
-        <section aria-labelledby="s2s-corrected-h" style={{ marginTop: 28 }} data-testid="s2s-corrected">
-          <h2 id="s2s-corrected-h" className="eyebrow">
+        <section aria-labelledby="guide-corrected-h" style={{ marginTop: 28 }} data-testid="guide-corrected">
+          <h2 id="guide-corrected-h" className="eyebrow">
             Corrected · {CORRECTED.length} doc claims now match the code
           </h2>
           <ul className="corrected">
@@ -170,4 +170,4 @@ export const S2SEvidence: React.FC = () => {
   );
 };
 
-export default S2SEvidence;
+export default GuideEvidence;

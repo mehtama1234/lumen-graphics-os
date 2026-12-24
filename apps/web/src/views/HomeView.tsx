@@ -86,7 +86,7 @@ export const HomeView: React.FC = () => {
         <div className="lm-home-actions">
           <Link className="lm-home-primary" to="/surface">Open the studio <span aria-hidden="true">↗</span></Link>
           <Link className="lm-home-secondary" to="/procedural-csg">Procedural CSG (ADR-004) <span aria-hidden="true">↗</span></Link>
-          <Link className="lm-home-secondary" to="/s2s">Scale Model (/s2s) <span aria-hidden="true">↗</span></Link>
+          <Link className="lm-home-secondary" to="/guide">Scale Model (/guide) <span aria-hidden="true">↗</span></Link>
           <button type="button" className="lm-home-secondary lm-home-cmd-btn" onClick={() => setCommandPaletteOpen(true)}>
             Command Palette (⌘K)
           </button>

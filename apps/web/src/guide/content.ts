@@ -1,5 +1,5 @@
 /**
- * Content for the /s2s routes, ported from the approved prototype's data file.
+ * Content for the /guide routes, ported from the approved prototype's data file.
  * Every number here carries the repo file:line it was read from; the
  * evidence-lines unit test re-reads each quoted line so a drifting source
  * fails CI instead of silently going stale. Pinned to commit 3a5045e.

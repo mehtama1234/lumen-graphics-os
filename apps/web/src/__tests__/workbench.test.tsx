@@ -433,14 +433,14 @@ describe('Premium Wow Studio — Cmd+K Palette, ADR-004 CSG Workbench & SIGGRAPH
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     expect(await screen.findByTestId('command-palette-dialog')).toBeInTheDocument();
 
-    // All 8 SIGGRAPH 2026 pillars + Studio + S2S items are present
+    // All 8 SIGGRAPH 2026 pillars + Studio + Guide items are present
     for (const pillar of SIGGRAPH_2026_PILLARS) {
       expect(screen.getByTestId(`cmd-item-${pillar.id}`)).toBeInTheDocument();
     }
     expect(screen.getByTestId('cmd-item-home')).toBeInTheDocument();
     expect(screen.getByTestId('cmd-item-csg')).toBeInTheDocument();
-    expect(screen.getByTestId('cmd-item-s2s')).toBeInTheDocument();
-    expect(screen.getByTestId('cmd-item-s2s-queue')).toBeInTheDocument();
+    expect(screen.getByTestId('cmd-item-guide')).toBeInTheDocument();
+    expect(screen.getByTestId('cmd-item-guide-queue')).toBeInTheDocument();
 
     // Filter and jump to Lab 07 (Twin)
     const input = screen.getByTestId('command-palette-input');

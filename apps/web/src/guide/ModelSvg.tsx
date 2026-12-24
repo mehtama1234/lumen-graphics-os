@@ -2,10 +2,10 @@ import React from 'react';
 import type { Box4, ModelResult, PathShape, TextShape, Tok } from './model';
 import { f1 } from './model';
 
-/** Token name -> CSS custom property from s2s-tokens.css. */
-export const tokVar = (t?: Tok): string => (t ? `var(--s2s-${t})` : 'none');
+/** Token name -> CSS custom property from guide-tokens.css. */
+export const tokVar = (t?: Tok): string => (t ? `var(--guide-${t})` : 'none');
 
-const FONT: Record<TextShape['font'], string> = { mono: 'var(--s2s-mono)', sans: 'var(--s2s-sans)' };
+const FONT: Record<TextShape['font'], string> = { mono: 'var(--guide-mono)', sans: 'var(--guide-sans)' };
 
 const PathEl: React.FC<{ s: PathShape }> = ({ s }) => (
   <path

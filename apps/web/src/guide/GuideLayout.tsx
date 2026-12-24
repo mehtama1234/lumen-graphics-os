@@ -1,47 +1,47 @@
 import React from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BRAND, HOME, QUEUE, SOURCE_PIN } from './content';
-import './s2s-tokens.css';
-import './s2s.css';
+import './guide-tokens.css';
+import './guide.css';
 
-export const S2S_BASE = '/s2s';
+export const GUIDE_BASE = '/guide';
 
-export const S2S_NAV: Array<{ to: string; label: string; end?: boolean }> = [
-  { to: S2S_BASE, label: 'Home', end: true },
-  { to: `${S2S_BASE}/how`, label: 'How it works' },
-  { to: `${S2S_BASE}/evidence`, label: 'Evidence' },
-  { to: `${S2S_BASE}/queue`, label: QUEUE.nav },
-  { to: `${S2S_BASE}/deck`, label: 'Deck' },
+export const GUIDE_NAV: Array<{ to: string; label: string; end?: boolean }> = [
+  { to: GUIDE_BASE, label: 'Home', end: true },
+  { to: `${GUIDE_BASE}/how`, label: 'How it works' },
+  { to: `${GUIDE_BASE}/evidence`, label: 'Evidence' },
+  { to: `${GUIDE_BASE}/queue`, label: QUEUE.nav },
+  { to: `${GUIDE_BASE}/deck`, label: 'Deck' },
 ];
 
-/** Shell for the /s2s routes: skip link, header, footer. Scoped by the .s2s root class. */
-export const S2SLayout: React.FC = () => {
+/** Shell for the /guide routes: skip link, header, footer. Scoped by the .guide root class. */
+export const GuideLayout: React.FC = () => {
   const [open, setOpen] = React.useState(false);
   const location = useLocation();
   React.useEffect(() => setOpen(false), [location.pathname]);
 
   return (
-    <div className="s2s" data-testid="s2s-root">
-      <a className="skip" href="#s2s-main">
+    <div className="guide" data-testid="guide-root">
+      <a className="skip" href="#guide-main">
         Skip to content
       </a>
       <header className="hd dk">
         <div className="wrap">
-          <Link className="brand" to={S2S_BASE}>
+          <Link className="brand" to={GUIDE_BASE}>
             {BRAND.toUpperCase()}
           </Link>
           <button
             className="menu-btn"
             type="button"
             aria-expanded={open}
-            aria-controls="s2s-nav"
+            aria-controls="guide-nav"
             onClick={() => setOpen((o) => !o)}
           >
             {open ? 'Close' : 'Menu'}
           </button>
           <nav aria-label="Primary">
-            <ul className={`nav${open ? ' open' : ''}`} id="s2s-nav">
-              {S2S_NAV.map((n) => (
+            <ul className={`nav${open ? ' open' : ''}`} id="guide-nav">
+              {GUIDE_NAV.map((n) => (
                 <li key={n.to}>
                   <NavLink to={n.to} end={n.end}>
                     {n.label}
@@ -55,7 +55,7 @@ export const S2SLayout: React.FC = () => {
           </nav>
         </div>
       </header>
-      <main id="s2s-main" tabIndex={-1}>
+      <main id="guide-main" tabIndex={-1}>
         <Outlet />
       </main>
       <footer className="ft dk">
@@ -69,7 +69,7 @@ export const S2SLayout: React.FC = () => {
           </div>
           <nav aria-label="Footer">
             <ul>
-              {S2S_NAV.map((n) => (
+              {GUIDE_NAV.map((n) => (
                 <li key={n.to}>
                   <Link to={n.to}>{n.label}</Link>
                 </li>

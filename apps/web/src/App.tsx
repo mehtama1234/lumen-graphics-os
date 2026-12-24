@@ -26,9 +26,9 @@ const ProceduralCsgView = lazy(() =>
 );
 const ConferenceView = lazy(() => import('./views/ConferenceView'));
 
-// Scale-model pages (/s2s/*): split into their own chunk with their CSS and fonts,
+// Scale-model pages (/guide/*): split into their own chunk with their CSS and fonts,
 // so the initial bundle budget only covers Lumen Studio.
-const S2SRoutes = lazy(() => import('./s2s'));
+const GuideRoutes = lazy(() => import('./guide'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -51,10 +51,10 @@ const LazyStage: React.FC<{ label: string; children: React.ReactNode }> = ({
 export const AppRoutes: React.FC = () => (
   <Routes>
     <Route
-      path="/s2s/*"
+      path="/guide/*"
       element={
         <Suspense fallback={<p role="status">Loading the scale model…</p>}>
-          <S2SRoutes />
+          <GuideRoutes />
         </Suspense>
       }
     />
