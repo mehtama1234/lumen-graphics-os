@@ -156,7 +156,7 @@ test.describe('Tier 1 — Platform Home & Surface Provenance Smoke Health', () =
 test.describe('Tier 2 — Route, Viewport, and Theme Matrix (8 x 2 x 2)', () => {
   for (const viewport of VIEWPORTS) {
     for (const theme of THEMES) {
-      test(`all 7 Studio routes + /s2s render cleanly on ${viewport.name} (${viewport.width}x${viewport.height}) in ${theme}`, async ({
+      test(`all 7 Studio routes + /guide render cleanly on ${viewport.name} (${viewport.width}x${viewport.height}) in ${theme}`, async ({
         page,
       }) => {
         const guards = attachRuntimeGuards(page);
@@ -205,16 +205,16 @@ test.describe('Tier 2 — Route, Viewport, and Theme Matrix (8 x 2 x 2)', () => 
           });
         }
 
-        await test.step(`/s2s (${viewport.name}, ${theme})`, async () => {
-          await page.goto('/s2s', { waitUntil: 'load' });
-          await expect(page.locator('.s2s')).toBeVisible();
+        await test.step(`/guide (${viewport.name}, ${theme})`, async () => {
+          await page.goto('/guide', { waitUntil: 'load' });
+          await expect(page.locator('.guide')).toBeVisible();
           const overflow = await page.evaluate(() => ({
             scrollWidth: document.documentElement.scrollWidth,
             clientWidth: document.documentElement.clientWidth,
           }));
           expect(
             overflow.scrollWidth,
-            `Horizontal overflow on /s2s (${viewport.name}, ${theme}): scrollWidth=${overflow.scrollWidth} > clientWidth=${overflow.clientWidth}`,
+            `Horizontal overflow on /guide (${viewport.name}, ${theme}): scrollWidth=${overflow.scrollWidth} > clientWidth=${overflow.clientWidth}`,
           ).toBeLessThanOrEqual(overflow.clientWidth);
           guards.assertClean();
         });
@@ -429,7 +429,7 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
     guards.assertClean();
   });
 
-  test('Cmd+K command palette jumps across Home, ADR-004 CSG workbench, /s2s, and SIGGRAPH 2026 pillars on desktop & mobile', async ({
+  test('Cmd+K command palette jumps across Home, ADR-004 CSG workbench, /guide, and SIGGRAPH 2026 pillars on desktop & mobile', async ({
     page,
   }) => {
     const guards = attachRuntimeGuards(page);
@@ -475,13 +475,13 @@ test.describe('Tier 3 — Per-Product Interactive Flows & Non-Compensatory Gates
     );
     expect(hasOverflow).toBe(false);
 
-    // Reopen and jump to /s2s Scale Model
+    // Reopen and jump to /guide Scale Model
     await page.getByTestId('command-palette-trigger').click();
     await expect(page.getByTestId('command-palette-dialog')).toBeVisible();
     await page.getByTestId('command-palette-input').fill('Scale Model');
-    await page.getByTestId('cmd-item-s2s').click();
-    await expect(page).toHaveURL(/\/s2s$/);
-    await expect(page.locator('.s2s')).toBeVisible();
+    await page.getByTestId('cmd-item-guide').click();
+    await expect(page).toHaveURL(/\/guide$/);
+    await expect(page.locator('.guide')).toBeVisible();
 
     // Mobile (390x844) Cmd+K test back in Studio
     await page.setViewportSize({ width: 390, height: 844 });

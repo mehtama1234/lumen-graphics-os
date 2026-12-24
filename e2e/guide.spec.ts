@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * /s2s scale-model routes against the real API in mock worker mode.
+ * /guide scale-model routes against the real API in mock worker mode.
  * Checks: no console errors, no sideways scroll, leaders never cross faces,
  * drawing text >= 13 px, the bundle queue filled from live requests, and the
  * deck's keyboard + 16:9 behaviour.
  */
 
-const PAGES = ['/s2s', '/s2s/how', '/s2s/evidence', '/s2s/queue', '/s2s/deck'] as const;
+const PAGES = ['/guide', '/guide/how', '/guide/evidence', '/guide/queue', '/guide/deck'] as const;
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
   { name: 'phone', width: 390, height: 844 },
@@ -47,7 +47,7 @@ for (const vp of VIEWPORTS) {
       const errors = collectErrors(page);
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(path, { waitUntil: 'networkidle' });
-      await expect(page.getByTestId('s2s-root')).toBeVisible();
+      await expect(page.getByTestId('guide-root')).toBeVisible();
       const r = await layoutReport(page);
       expect(r.overflow, 'horizontal page scroll').toBeLessThanOrEqual(0);
       expect(r.crossings.every((c) => c === 0), `leader crossings ${r.crossings}`).toBe(true);
@@ -59,8 +59,8 @@ for (const vp of VIEWPORTS) {
 
 test('home: the exploded/assembled toggle is keyboard reachable and keeps leaders clear', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/s2s');
-  const toggle = page.getByTestId('s2s-explode-toggle');
+  await page.goto('/guide');
+  const toggle = page.getByTestId('guide-explode-toggle');
   await toggle.focus();
   await expect(toggle).toBeFocused();
   await page.keyboard.press('Enter');
@@ -77,21 +77,21 @@ test('queue: rows come from the live API (assets, product runs, gate evaluations
     if (req.method() === 'POST' && /\/v1\/(surface|contact|shader|motion|twin)\//.test(req.url())) runs.push(req.url());
   });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/s2s/queue');
-  const table = page.getByTestId('s2s-queue-table');
+  await page.goto('/guide/queue');
+  const table = page.getByTestId('guide-queue-table');
   await expect(table).toBeVisible();
-  await expect(page.getByTestId('s2s-queue-worker')).toContainText('mock');
+  await expect(page.getByTestId('guide-queue-worker')).toContainText('mock');
   await expect(table.getByText(/Inv [2-6] · PASS/).first()).toBeVisible();
   await expect(table.locator('[data-ghost="true"]').first()).toBeVisible();
   await expect.poll(() => runs.length).toBeGreaterThanOrEqual(5);
   await table.getByRole('button').first().click();
-  await expect(page.getByTestId('s2s-queue-detail')).toContainText(/[a-f0-9]{64}/);
+  await expect(page.getByTestId('guide-queue-detail')).toContainText(/[a-f0-9]{64}/);
 });
 
 test('deck: arrow keys move slides, the stage stays 16:9, and full screen toggles', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/s2s/deck');
-  const count = page.getByTestId('s2s-deck-count');
+  await page.goto('/guide/deck');
+  const count = page.getByTestId('guide-deck-count');
   await expect(count).toHaveText('1 / 5');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
@@ -100,7 +100,7 @@ test('deck: arrow keys move slides, the stage stays 16:9, and full screen toggle
   const slide = await page.locator('.slide.on').boundingBox();
   expect(slide).not.toBeNull();
   expect(Math.abs(slide!.width / slide!.height - 16 / 9)).toBeLessThan(0.01);
-  const full = page.getByTestId('s2s-deck-full');
+  const full = page.getByTestId('guide-deck-full');
   await full.click();
   await expect(full).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
@@ -109,7 +109,7 @@ test('deck: arrow keys move slides, the stage stays 16:9, and full screen toggle
 
 test('deck on a phone shows the slide text block', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/s2s/deck#s4');
-  await expect(page.getByTestId('s2s-deck-notes')).toBeVisible();
-  await expect(page.getByTestId('s2s-deck-notes')).toContainText('What is not proven');
+  await page.goto('/guide/deck#s4');
+  await expect(page.getByTestId('guide-deck-notes')).toBeVisible();
+  await expect(page.getByTestId('guide-deck-notes')).toContainText('What is not proven');
 });

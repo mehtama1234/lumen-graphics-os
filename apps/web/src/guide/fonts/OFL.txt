@@ -1,4 +1,4 @@
-Self-hosted fonts for the /s2s routes. All three families are licensed under the SIL Open Font License 1.1 (full text below, once).
+Self-hosted fonts for the /guide routes. All three families are licensed under the SIL Open Font License 1.1 (full text below, once).
 
 fraunces-400.woff2, fraunces-400i.woff2:
 Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)

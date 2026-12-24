@@ -1,8 +1,8 @@
 /**
- * Isometric (2.5D) scale-model engine for the /s2s routes.
+ * Isometric (2.5D) scale-model engine for the /guide routes.
  *
  * Pure geometry: no DOM, no colours. Every fill and stroke is a token name that
- * the renderer maps to a CSS custom property declared in s2s-tokens.css, so this
+ * the renderer maps to a CSS custom property declared in guide-tokens.css, so this
  * file holds zero colour literals.
  *
  * Projection (30 degrees): x = (X - Y) * cos30, y = (X + Y) * sin30 - Z.
@@ -315,7 +315,7 @@ export function buildModel(spec: ModelSpec, opt: ModelOptions = {}): ModelResult
   const t = opt.t ?? 0;
   const focusId = opt.focus ?? spec.focus;
   const labels = opt.labels !== false;
-  const prefix = opt.idPrefix ?? 's2s';
+  const prefix = opt.idPrefix ?? 'guide';
   const fs = opt.labelFs ?? LABEL_FS;
   const ls = fs / LABEL_FS;
   const gapOut = opt.compact ? 4 : 16;

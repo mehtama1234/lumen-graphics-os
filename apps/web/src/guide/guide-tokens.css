@@ -1,0 +1,44 @@
+/* Guide palette for the /guide routes.
+   This is the only file under src/guide that holds colour values. They live in
+   @layer sd.tokens and are scoped to the .guide root, so they never reach the
+   Lumen Studio pages, and they are written as rgb() so the repo's
+   zero-hex rule holds. Everything else uses var(--guide-*). Loaded only with
+   the lazy Guide chunk. */
+@layer sd.tokens, sd.components, sd.boards;
+
+@layer sd.tokens {
+  .guide {
+    /* surfaces */
+    --guide-page: rgb(244 237 225);
+    --guide-paper: rgb(251 248 242);
+    --guide-sand: rgb(236 228 213);
+    --guide-line: rgb(220 207 186);
+    --guide-hi: rgb(255 253 248);
+    /* ink */
+    --guide-ink: rgb(33 26 22);
+    --guide-muted: rgb(84 73 63);
+    /* control: hatching, ghost outlines and drawing seams only, never text */
+    --guide-ctl: rgb(143 125 105);
+    /* espresso family (dark bands and the dark screen part) */
+    --guide-esp: rgb(58 46 38);
+    --guide-esp-top: rgb(74 59 49);
+    --guide-esp-side: rgb(46 36 30);
+    --guide-esp-seam: rgb(107 90 76);
+    --guide-night: rgb(15 11 9);
+    /* accents: peach on dark, rust for the one focus part */
+    --guide-peach: rgb(227 185 143);
+    --guide-peach-hover: rgb(236 201 165);
+    --guide-rust: rgb(155 64 25);
+    /* translucent washes */
+    --guide-tint: rgb(155 64 25 / 0.12);
+    --guide-contact: rgb(58 46 38 / 0.1);
+    --guide-ghost-fill: rgb(251 248 242 / 0.55);
+    --guide-drop: rgb(15 11 9 / 0.35);
+
+    --guide-serif: 'guide-fraunces', Georgia, serif;
+    --guide-sans: 'guide-inter-tight', system-ui, sans-serif;
+    --guide-mono: 'guide-jetbrains-mono', ui-monospace, monospace;
+    --guide-radius: 6px;
+    --guide-target: 44px;
+  }
+}
